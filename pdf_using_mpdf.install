@@ -6,6 +6,16 @@
  */
 
 /**
+ * Implements hook_install().
+ */
+function pdf_using_mpdf_install() {
+  // Default value of some custom varibles.
+  variable_set('pdf_using_mpdf_pdf_page_size', 'A4');
+  variable_set('pdf_using_mpdf_pdf_font_size', 10);
+  variable_set('pdf_using_mpdf_pdf_filename', '[site:name] - [node:title] - [node:changed:custom:Y-m-d]');
+}
+
+/**
  * Implements hook_uninstall().
  */
 function pdf_using_mpdf_uninstall() {
@@ -22,13 +32,14 @@ function pdf_using_mpdf_requirements($phase) {
   // Ensure translations do not break at install time.
   $t = get_t();
 
-  // Search for mpdf tool first.
-  $pattern = '/^mpdf.php$/';
-  // Libraries module to detect mPDF library in case of multisite installation.
-  $tools = array_keys(file_scan_directory(libraries_get_path('mpdf'), $pattern));
-  // mPDF library looked for in the module directory itself.
-  $tools = array_merge($tools, array_keys(file_scan_directory(drupal_get_path('module', 'pdf_using_mpdf'), $pattern)));
-
+  if (module_exists('libraries') == TRUE) {
+    // Search for mpdf tool first.
+    $pattern = '/^mpdf.php$/';
+    // Libraries module to detect mPDF library in case of multisite installation.
+    $tools = array_keys(file_scan_directory(libraries_get_path('mpdf'), $pattern));
+    // mPDF library looked for in the module directory itself.
+    $tools = array_merge($tools, array_keys(file_scan_directory(drupal_get_path('module', 'pdf_using_mpdf'), $pattern)));
+  }
   if (isset($tools[0])) {
     $requirements['pdf_using_mpdf_library_exist'] = array(
       'title' => $t('PDF using mPDF Library'),

@@ -19,19 +19,13 @@ function pdf_using_mpdf_config() {
       '#collapsed' => FALSE,
       '#title' => t('PDF Tool Option'),
     );
-    $form['pdf']['pdf_using_mpdf_pdf_set_author'] = array(
+    $filename = variable_get('pdf_using_mpdf_pdf_filename');
+    $form['pdf']['pdf_using_mpdf_pdf_filename'] = array(
       '#type' => 'textfield',
-      '#size' => 35,
-      '#title' => t('Author'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_set_author'),
-      '#description' => t('Set Author of PDF. If not required, leave blank.'),
-    );
-    $form['pdf']['pdf_using_mpdf_pdf_set_subject'] = array(
-      '#type' => 'textfield',
-      '#size' => 35,
-      '#title' => t('Subject'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_set_subject'),
-      '#description' => t('Set Subject of PDF. If not required, leave blank.'),
+      '#title' => t('PDF Filename'),
+      "#required" => TRUE,
+      '#description' => t('Default filename : !default_filename will be used.', array('!default_filename' => PDF_USING_MPDF_PDF_DEFAULT_FILENAME)),
+      '#default_value' => isset($filename) && $filename != NULL ? $filename : PDF_USING_MPDF_PDF_DEFAULT_FILENAME,
     );
     $form['pdf']['pdf_using_mpdf_pdf_save_option'] = array(
       '#type' => 'radios',
@@ -39,7 +33,94 @@ function pdf_using_mpdf_config() {
       '#options' => array(t('Web Browser'), t('Save Dialog Box')),
       '#default_value' => (variable_get('pdf_using_mpdf_pdf_save_option') == '0') ? 0 : 1,
     );
-    $form['pdf']['pdf_using_mpdf_pdf_page_size'] = array(
+
+    // PDF document properties.
+    $form['pdf']['property'] = array(
+      '#type' => 'fieldset',
+      '#collapsible' => TRUE,
+      '#collapsed' => TRUE,
+      '#title' => t('Document Properties'),
+      '#description' => t('These properties can be seen when inspecting the document properties like in Adobe Reader.'),
+    );
+    $form['pdf']['property']['pdf_using_mpdf_pdf_set_title'] = array(
+      '#type' => 'textfield',
+      '#size' => 35,
+      '#title' => t('Title'),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_set_title'),
+      '#description' => t('Set the title for the document. If not required, leave blank.'),
+    );
+    $form['pdf']['property']['pdf_using_mpdf_pdf_set_author'] = array(
+      '#type' => 'textfield',
+      '#size' => 35,
+      '#title' => t('Author'),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_set_author'),
+      '#description' => t('Set the Author for the document. If not required, leave blank.'),
+    );
+    $form['pdf']['property']['pdf_using_mpdf_pdf_set_subject'] = array(
+      '#type' => 'textfield',
+      '#size' => 35,
+      '#title' => t('Subject'),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_set_subject'),
+      '#description' => t('Set Subject of PDF. If not required, leave blank.'),
+    );
+    $form['pdf']['property']['pdf_using_mpdf_pdf_set_creator'] = array(
+      '#type' => 'textfield',
+      '#size' => 35,
+      '#title' => t('Creator'),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_set_creator'),
+      '#description' => t('Set the document Creator. If not required, leave blank.'),
+    );
+    // PDF page settings.
+    $form['pdf']['page_setting'] = array(
+      '#type' => 'fieldset',
+      '#collapsible' => TRUE,
+      '#collapsed' => TRUE,
+      '#title' => t('PDF Page Setting'),
+      '#description' => t('<p>All margin values should be specified as LENGTH in millimetres.</p>'),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_margin_top'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Top Margin'),
+      '#default_value' => variable_get('pdf_using_mpdf_margin_top', 16),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_margin_right'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Right Margin'),
+      '#default_value' => variable_get('pdf_using_mpdf_margin_right', 15),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_margin_bottom'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Bottom Margin'),
+      '#default_value' => variable_get('pdf_using_mpdf_margin_bottom', 16),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_margin_left'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Left Margin'),
+      '#default_value' => variable_get('pdf_using_mpdf_margin_left', 15),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_margin_header'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Header Margin'),
+      '#default_value' => variable_get('pdf_using_mpdf_margin_header', 9),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_margin_footer'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Footer Margin'),
+      '#default_value' => variable_get('pdf_using_mpdf_margin_footer', 9),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_pdf_font_size'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Font Size'),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_font_size'),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_pdf_page_size'] = array(
       '#type' => 'select',
       '#title' => t('Page Size'),
       '#options' => array(
@@ -48,80 +129,85 @@ function pdf_using_mpdf_config() {
         'B2' => 'B2', 'B3' => 'B3', 'B4' => 'B4', 'B5' => 'B5', 'B6' => 'B6', 'B7' => 'B7', 'B8' => 'B8', 'B9' => 'B9',
         'B10' => 'B10', 'C0' => 'C0', 'C1' => 'C1', 'C2' => 'C2', 'C3' => 'C3', 'C4' => 'C4', 'C5' => 'C5', 'C6' => 'C6',
         'C7' => 'C7', 'C8' => 'C8', 'C9' => 'C9', 'C10' => 'C10', 'RA0' => 'RA0', 'RA1' => 'RA1', 'RA2' => 'RA2',
-        'SRA0' => 'SRA0', 'SRA1' => 'SRA1', 'SRA2' => 'SRA2', 'LETTER' => 'Letter', 'LEGAL' => 'Legal',
+        'SRA0' => 'SRA0', 'SRA1' => 'SRA1', 'SRA2' => 'SRA2', 'Letter' => 'Letter', 'Legal' => 'Legal',
       ),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_page_size', PDF_USING_MPDF_PDF_PAGE_SIZE),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_page_size'),
     );
-    $form['pdf']['pdf_using_mpdf_pdf_font_size'] = array(
-      '#type' => 'textfield',
-      '#size' => 5,
-      '#title' => t('Font Size'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_font_size', PDF_USING_MPDF_PDF_FONT_SIZE),
+
+    // Watermark Text/ Image option.
+    $form['pdf']['watermark'] = array(
+      '#type' => 'fieldset',
+      '#collapsible' => TRUE,
+      '#collapsed' => FALSE,
+      '#title' => t('PDF Watermark Option'),
     );
-    $form['pdf']['pdf_using_mpdf_pdf_watermark_text'] = array(
+    $form['pdf']['watermark']['pdf_using_mpdf_watermark_option'] = array(
+      '#type' => 'radios',
+      '#title' => t('Watermark Option'),
+      '#options' => array('text' => t('Watermark Text'), 'image' => t('Watermark Image')),
+      '#default_value' => variable_get('pdf_using_mpdf_watermark_option', 'text'),
+    );
+    $form['pdf']['watermark']['pdf_using_mpdf_watermark_opacity'] = array(
+      '#type' => 'select',
+      '#title' => t('Watermark Transparency'),
+      '#options' => array('0.1' => '0.1', '0.2' => '0.2', '0.3' => '0.3', '0.4' => '0.4', '0.5' => '0.5', '0.6' => '0.6', '0.7' => '0.7', '0.8' => '0.8', '0.9' => '0.9', '1.0' => '1.0'),
+      '#default_value' => variable_get('pdf_using_mpdf_watermark_opacity', '0.5'),
+    );
+    $form['pdf']['watermark']['pdf_using_mpdf_pdf_watermark_text'] = array(
       '#type' => 'textfield',
       '#title' => t('Watermark Text'),
       '#default_value' => variable_get('pdf_using_mpdf_pdf_watermark_text'),
       '#description' => t('Display diagonal text on every page of PDF. If not required, leave it blank.'),
+      '#states' => array(
+        'visible' => array(
+          ':input[name="pdf_using_mpdf_watermark_option"]' => array('checked' => TRUE),
+        ),
+      ),
     );
+    $form['pdf']['watermark']['pdf_using_mpdf_watermark_image'] = array(
+      '#type' => 'managed_file',
+      '#title' => t('Watermark Image'),
+      '#default_value' => variable_get('pdf_using_mpdf_watermark_image'),
+      '#upload_location' => 'public://',
+      '#upload_validators' => array(
+        'file_validate_extensions' => array('gif png jpg jpeg'),
+        'file_validate_size' => array(MAX_FILE_SIZE * 1024 * 1024),
+      ),
+      '#states' => array(
+        'visible' => array(
+          ':input[name="pdf_using_mpdf_watermark_option"]' => array('checked' => FALSE),
+        ),
+      ),
+    );
+
     // Setting for PDF header.
-    $form['pdf']['header'] = array(
+    $form['pdf']['head_foot'] = array(
       '#type' => 'fieldset',
       '#collapsible' => TRUE,
-      '#collapsed' => TRUE,
-      '#title' => t('PDF Header Option'),
+      '#collapsed' => FALSE,
+      '#title' => t('PDF Header & Footer Option'),
       '#description' => t('use {PAGENO} for page numbering or {DATE j-m-Y} for current date.'),
     );
-    $form['pdf']['header']['pdf_using_mpdf_pdf_header_left'] = array(
-      '#type' => 'textfield',
-      '#title' => t('Left side content'),
-      '#description' => t('if not required, leave blank.'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_header_left'),
+    $form['pdf']['head_foot']['pdf_using_mpdf_pdf_header'] = array(
+      '#type' => 'textarea',
+      '#title' => t('Header content'),
+      '#description' => t('Use a valid HTML code to write a custom header content. Example:') . ' &#60;div&#62;&#60;img src="http://www.example.com/sites/default/files/company_logo.png" width="300px" height="50px" &#62;&#60;/div&#62; &#60;hr /&#62;',
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_header'),
     );
-    $form['pdf']['header']['pdf_using_mpdf_pdf_header_center'] = array(
-      '#type' => 'textfield',
-      '#title' => t('Center content'),
-      '#description' => t('if not required, leave blank.'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_header_center'),
-    );
-    $form['pdf']['header']['pdf_using_mpdf_pdf_header_right'] = array(
-      '#type' => 'textfield',
-      '#title' => t('Right side content'),
-      '#description' => t('if not required, leave blank.'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_header_right'),
-    );
+
     // Setting for PDF footer.
-    $form['pdf']['footer'] = array(
-      '#type' => 'fieldset',
-      '#collapsible' => TRUE,
-      '#collapsed' => TRUE,
-      '#title' => t('PDF Footer Option'),
-      '#description' => t('use {PAGENO} for page numbering or {DATE j-m-Y} for current date.'),
-    );
-    $form['pdf']['footer']['pdf_using_mpdf_pdf_footer_left'] = array(
-      '#type' => 'textfield',
-      '#title' => t('Left side content'),
-      '#description' => t('if not required, leave blank.'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_footer_left'),
-    );
-    $form['pdf']['footer']['pdf_using_mpdf_pdf_footer_center'] = array(
-      '#type' => 'textfield',
-      '#title' => t('Center content'),
-      '#description' => t('if not required, leave blank.'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_footer_center'),
-    );
-    $form['pdf']['footer']['pdf_using_mpdf_pdf_footer_right'] = array(
-      '#type' => 'textfield',
-      '#title' => t('Right side content'),
-      '#description' => t('if not required, leave blank.'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_footer_right'),
+    $form['pdf']['head_foot']['pdf_using_mpdf_pdf_footer'] = array(
+      '#type' => 'textarea',
+      '#title' => t('Footer content'),
+      '#description' => t('Use a valid HTML code to write a custom footer content. Example:') . ' &#60;hr /&#62; &#60;div style="color:#f00; text-align:center;" &#62; &#60;strong&#62;Your Company&#60;/strong&#62;, web: &#60;a href="http://example.com"&#62;www.example.com&#60;/a&#62;, email : contact@example.com&#60;/div&#62;',
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_footer'),
     );
 
     // Setting password to PDF, if entered.
     $form['pdf']['permission'] = array(
       '#type' => 'fieldset',
       '#collapsible' => TRUE,
-      '#collapsed' => FALSE,
+      '#collapsed' => TRUE,
       '#title' => t('PDF Password Protection'),
     );
     $pwd = variable_get('pdf_using_mpdf_pdf_password');
@@ -138,7 +224,7 @@ function pdf_using_mpdf_config() {
     else {
       $form['pdf']['permission']['pdf_using_mpdf_pdf_password'] = array(
         '#type' => 'password_confirm',
-        '#description' => t('If password is not required, leave blank.'),
+        '#description' => t('If password is not required, leave blank. Do not use space in starting and ending of password.'),
       );
     }
     // Setting Style Sheets to PDF.
@@ -153,13 +239,6 @@ function pdf_using_mpdf_config() {
       '#type' => 'textfield',
       '#description' => t('Enter your name of css file, Example: style.css. Place all stylesheets in the same module directory, i.e. "!module_path/". If the file is in a folder in module directory, enter the name with  path to that folder, for example : "css_folder/style.css".', array('!module_path' => drupal_get_path('module', 'pdf_using_mpdf'))),
       '#default_value' => variable_get('pdf_using_mpdf_pdf_css_file'),
-    );
-    $filename = variable_get('pdf_using_mpdf_pdf_filename');
-    $form['pdf']['pdf_using_mpdf_pdf_filename'] = array(
-      '#type' => 'textfield',
-      '#title' => t('PDF Filename'),
-      '#description' => t('If no name given to PDF file, Default filename : !default_filename will be used.', array('!default_filename' => PDF_USING_MPDF_PDF_DEFAULT_FILENAME)),
-      '#default_value' => isset($filename) && $filename != NULL ? $filename : PDF_USING_MPDF_PDF_DEFAULT_FILENAME,
     );
     return system_settings_form($form);
   }
@@ -180,6 +259,7 @@ function pdf_using_mpdf_config() {
  * Configuration form Validation check.
  */
 function pdf_using_mpdf_config_validate($form, $form_state) {
+
   // Checking mPDF library existence.
   if (pdf_using_mpdf_library_exist() == TRUE) {
     if (isset($form_state['values']['remove_pwd'])) {
@@ -189,6 +269,25 @@ function pdf_using_mpdf_config_validate($form, $form_state) {
     }
     if (!(is_numeric($form_state['values']['pdf_using_mpdf_pdf_font_size']) && $form_state['values']['pdf_using_mpdf_pdf_font_size'] > 1)) {
       form_set_error('font_size', t('Font size should be numeric and greater than 1.'));
+    }
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_top']) && $form_state['values']['pdf_using_mpdf_margin_top'] >= 0)) {
+      form_set_error('pdf_using_mpdf_margin_top', t('PDF top margin should be numeric and greater than -1.'));
+    }
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_right']) && $form_state['values']['pdf_using_mpdf_margin_right'] >= 0)) {
+      form_set_error('pdf_using_mpdf_margin_right', t('PDF right margin should be numeric and greater than -1.'));
+    }
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_bottom']) && $form_state['values']['pdf_using_mpdf_margin_bottom'] >= 0)) {
+      form_set_error('pdf_using_mpdf_margin_bottom', t('PDF bottom margin should be numeric and greater than -1.'));
+    }
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_left']) && $form_state['values']['pdf_using_mpdf_margin_left'] >= 0)) {
+      form_set_error('pdf_using_mpdf_margin_left', t('PDF left margin should be numeric and greater than -1.'));
+    }
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_header']) && $form_state['values']['pdf_using_mpdf_margin_header'] >= 0)) {
+      form_set_error('pdf_using_mpdf_margin_header', t('PDF header margin should be numeric and greater than -1.'));
+    }
+
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_footer']) && $form_state['values']['pdf_using_mpdf_margin_footer'] >= 0)) {
+      form_set_error('pdf_using_mpdf_margin_footer', t('PDF footer margin should be numeric and greater than -1.'));
     }
   }
 }

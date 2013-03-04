@@ -6,9 +6,6 @@
  */
 
 define('PDF_USING_MPDF_PDF_DEFAULT_FILENAME', '[site:name] - [node:title] - [node:changed:custom:Y-m-d]');
-define('PDF_USING_MPDF_API_FILE', 'mpdf.php');
-define('PDF_USING_MPDF_PDF_FONT_SIZE', 10);
-define('PDF_USING_MPDF_PDF_PAGE_SIZE', 'A4');
 
 /**
  * Implements hook_help().
@@ -128,16 +125,16 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
   );
 
   $root_path = drupal_get_path('module', 'pdf_using_mpdf');
-  $page = variable_get('pdf_using_mpdf_pdf_page_size', PDF_USING_MPDF_PDF_PAGE_SIZE);
-  $font_size = variable_get('pdf_using_mpdf_pdf_font_size', PDF_USING_MPDF_PDF_FONT_SIZE);
+  $page = variable_get('pdf_using_mpdf_pdf_page_size');
+  $font_size = variable_get('pdf_using_mpdf_pdf_font_size');
 
   // DEFAULT PDF margin Values.
-  $margin_left = 15;
-  $margin_right = 15;
-  $margin_top = 16;
-  $margin_bottom = 16;
-  $margin_header = 9;
-  $margin_footer = 9;
+  $margin_top = variable_get('pdf_using_mpdf_margin_top', 16);;
+  $margin_right = variable_get('pdf_using_mpdf_margin_right', 15);
+  $margin_bottom = variable_get('pdf_using_mpdf_margin_bottom', 16);
+  $margin_left = variable_get('pdf_using_mpdf_margin_left', 15);
+  $margin_header = variable_get('pdf_using_mpdf_margin_header', 9);
+  $margin_footer = variable_get('pdf_using_mpdf_margin_footer', 9);
 
   // Creating Instance of mPDF Class Library.
   $mpdf = new mPDF(
@@ -153,84 +150,52 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
     $margin_footer
   );
 
-  $header_left = variable_get('pdf_using_mpdf_pdf_header_left');
-  $header_center = variable_get('pdf_using_mpdf_pdf_header_center');
-  $header_right = variable_get('pdf_using_mpdf_pdf_header_right');
-
   // Enabling header option if available.
-  if ($header_left != NULL || $header_center != NULL || $header_right != NULL) {
-    $header = array(
-      'odd' => array(
-        'L' => array(
-          'content' => $header_left,
-          'font-size' => 9,
-          'font-style' => 'B',
-          'font-family' => 'serif',
-          'color' => 'gray',
-        ),
-        'C' => array(
-          'content' => $header_center,
-          'font-size' => 9,
-          'font-style' => 'B',
-          'font-family' => 'serif',
-          'color' => 'gray',
-        ),
-        'R' => array(
-          'content' => $header_right,
-          'font-size' => 9,
-          'font-style' => 'B',
-          'font-family' => 'serif',
-          'color' => 'gray',
-        ),
-        'line' => 1,
-      ),
-      'even' => array(),
-    );
-    $mpdf->SetHeader($header);
+  $header = variable_get('pdf_using_mpdf_pdf_header');
+  if (isset($header) && $header != NULL) {
+    $mpdf->SetHTMLHeader($header);
   }
 
-  $footer_left = variable_get('pdf_using_mpdf_pdf_footer_left');
-  $footer_center = variable_get('pdf_using_mpdf_pdf_footer_center');
-  $footer_right = variable_get('pdf_using_mpdf_pdf_footer_right');
-
   // Enabling Footer option if available.
-  if ($footer_left != NULL || $footer_center != NULL || $footer_right != NULL) {
-    $footer = array(
-      'odd' => array(
-        'L' => array(
-          'content' => $footer_left,
-          'font-size' => 9,
-          'font-style' => 'B',
-          'font-family' => 'serif',
-          'color' => 'gray',
-        ),
-        'C' => array(
-          'content' => $footer_center,
-          'font-size' => 9,
-          'font-style' => 'B',
-          'font-family' => 'serif',
-          'color' => 'gray',
-        ),
-        'R' => array(
-          'content' => $footer_right,
-          'font-size' => 9,
-          'font-style' => 'B',
-          'font-family' => 'serif',
-          'color' => 'gray',
-        ),
-        'line' => 1,
-      ),
-      'even' => array(),
-    );
-    $mpdf->SetFooter($footer);
+  $footer = variable_get('pdf_using_mpdf_pdf_footer');
+  if (isset($footer) && $footer != NULL) {
+    $mpdf->SetHTMLFooter($footer);
   }
 
   // Setting Watermark Text to PDF.
-  $text = variable_get('pdf_using_mpdf_pdf_watermark_text');
-  if (isset($text) && $text != NULL) {
-    // '0.1' opacity level (from 0.1 to 0.9).
-    $mpdf->SetWatermarkText($text, '0.1');
-    $mpdf->showWatermarkText = TRUE;
+  $watermark_option = variable_get('pdf_using_mpdf_watermark_option');
+  $watermark_opacity = variable_get('pdf_using_mpdf_watermark_opacity');
+
+  // For watermark Text.
+  if ($watermark_option == 'text') {
+    $text = variable_get('pdf_using_mpdf_pdf_watermark_text');
+    if (isset($text) && $text != NULL) {
+      $mpdf->SetWatermarkText($text, $watermark_opacity);
+      $mpdf->showWatermarkText = TRUE;
+    }
+  }
+  // For watermark Image.
+  else {
+    $image_id = variable_get('pdf_using_mpdf_watermark_image');
+    if (isset($image_id) && $image_id != NULL) {
+      // Load the file via file.fid.
+      $file = file_load($image_id);
+      if (is_object($file)) {
+        $file->status = FILE_STATUS_PERMANENT;
+        file_save($file);
+        file_usage_add($file, 'pdf_using_mpdf', 'image', $image_id);
+
+        $image_path = file_create_url($file->uri);
+        $mpdf->SetWatermarkImage($image_path, $watermark_opacity, '', 'P');
+        $mpdf->showWatermarkImage = TRUE;
+      }
+    }
+  }
+
+  // Setting Title to PDF.
+  $title = variable_get('pdf_using_mpdf_pdf_set_title');
+  if (isset($title) && $title != NULL) {
+    $mpdf->SetTitle($title);
   }
 
   // Setting Author to PDF.
@@ -243,6 +208,12 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
   $subject = variable_get('pdf_using_mpdf_pdf_set_subject');
   if (isset($subject) && $subject != NULL) {
     $mpdf->SetSubject($subject);
+  }
+
+  // Setting creator to PDF.
+  $creator = variable_get('pdf_using_mpdf_pdf_set_creator');
+  if (isset($creator) && $creator != NULL) {
+    $mpdf->SetCreator($creator);
   }
 
   // Setting Password to PDF.
@@ -298,7 +269,7 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
 function pdf_using_mpdf_api($html, $pdf_using_mpdf_pdf_filename = NULL) {
   if (pdf_using_mpdf_library_exist() == TRUE) {
     if ($pdf_using_mpdf_pdf_filename === NULL) {
-      $filename = explode(variable_get('pdf_using_mpdf_pdf_filename', 'PDF_USING_MPDF_PDF_DEFAULT_FILENAME'), '[site:name]');
+      $filename = explode(variable_get('pdf_using_mpdf_pdf_filename'), '[site:name]');
       $pdf_using_mpdf_pdf_filename = token_replace($filename[0]);
     }
     _pdf_using_mpdf_generator($html, $pdf_using_mpdf_pdf_filename);
