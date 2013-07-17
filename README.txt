@@ -12,6 +12,15 @@ This module allows you to generate the following pdf documents of any node:
 
   where nid is the node id of content to render.
 
+ 1) Document Properties
+ 2) PDF Page settings
+ 3) Watermark Image/Text
+ 4) HTML Header & Footer
+ 5) Password Protected PDF
+ 6) Add custom Style Sheet to PDF
+ 7) Enable/disable PDF generation for each Content type
+ 8) Display/ hide any fields of Content type for PDF
+
 
 REQUIREMENTS
 ------------

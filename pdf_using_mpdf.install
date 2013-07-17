@@ -13,6 +13,11 @@ function pdf_using_mpdf_install() {
   variable_set('pdf_using_mpdf_pdf_page_size', 'A4');
   variable_set('pdf_using_mpdf_pdf_font_size', 10);
   variable_set('pdf_using_mpdf_pdf_filename', '[site:name] - [node:title] - [node:changed:custom:Y-m-d]');
+
+  $node_types = node_type_get_names();
+  foreach ($node_types as $type_name => $node_type_name ) {
+    variable_set('pdf_using_mpdf_type_' . $type_name , 1);
+  }
 }
 
 /**

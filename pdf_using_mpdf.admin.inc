@@ -237,10 +237,31 @@ function pdf_using_mpdf_config() {
     );
     $form['pdf']['style']['pdf_using_mpdf_pdf_css_file'] = array(
       '#type' => 'textfield',
-      '#description' => t('Enter your name of css file, Example: style.css. Place all stylesheets in the same module directory, i.e. "!module_path/". If the file is in a folder in module directory, enter the name with  path to that folder, for example : "css_folder/style.css".', array('!module_path' => drupal_get_path('module', 'pdf_using_mpdf'))),
+      '#description' => t('Enter your name of css file, Example: style.css. Place all stylesheets either in the same module directory, i.e. "!module_path/" or current theme folder. If the file is in a folder in module or theme directory, enter the name with  path to that folder, for example : "css_folder/custom_style.css".', array('!module_path' => drupal_get_path('module', 'pdf_using_mpdf'))),
       '#default_value' => variable_get('pdf_using_mpdf_pdf_css_file'),
     );
+
+    // Setting PDF permissions.
+    $form['pdf']['permissions'] = array(
+      '#type' => 'fieldset',
+      '#collapsible' => TRUE,
+      '#collapsed' => TRUE,
+      '#title' => t('Content Type Permissions'),
+    );
+    $form['pdf']['permissions']['pdf_using_mpdf_type_' . $type_name] = array(
+      '#markup' => '<strong>' . t('Enable PDF generation for the following node types') . '</strong>',
+    );
+    $node_types = node_type_get_names();
+    foreach ($node_types as $type_name => $node_type_name ) {
+      $form['pdf']['permissions']['pdf_using_mpdf_type_' . $type_name] = array(
+        '#type' => 'checkbox',
+        '#title' => $node_type_name,
+        '#default_value' => variable_get('pdf_using_mpdf_type_' . $type_name) != NULL ? 1 : 0,
+      );
+    }
+
     return system_settings_form($form);
+
   }
   else {
     // Handling error, if mPDF library does not exist.

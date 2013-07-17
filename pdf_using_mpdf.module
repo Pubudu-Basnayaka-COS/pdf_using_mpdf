@@ -48,19 +48,43 @@ function pdf_using_mpdf_menu() {
     'access arguments' => array('administer mpdf settings'),
     'page arguments' => array('pdf_using_mpdf_config'),
     'weight' => -1,
+    'type' => MENU_NORMAL_ITEM,
     'file' => 'pdf_using_mpdf.admin.inc',
   );
+
   $items['node/%node/pdf'] = array(
     'title' => 'Generate PDF',
     'page callback' => 'pdf_using_mpdf_generate_pdf',
     'page arguments' => array(1),
-    'access callback' => 'user_access',
-    'access arguments' => array('generate pdf using mpdf'),
+    'access callback' => '_pdf_using_mpdf_attributes_access',
+    'access arguments' => array(1),
     'type' => MENU_LOCAL_TASK,
     'context' => MENU_CONTEXT_PAGE | MENU_CONTEXT_INLINE,
     'file' => 'pdf_using_mpdf.pages.inc',
   );
   return $items;
+}
+
+/**
+ * Check for generate PDF permission.
+ *
+ * @param string $node
+ *   Node array for currnet node.
+ *
+ * @return bool
+ *   TRUE if permision allow and FALSE if access denied.
+ */
+function _pdf_using_mpdf_attributes_access($node) {
+
+  if (user_access('generate pdf using mpdf')) {
+    if (variable_get('pdf_using_mpdf_type_' . $node->type) == 1 ) {
+      return TRUE;
+    }
+    else {
+      return FALSE;
+    }
+  }
+  return FALSE; // TRUE or you can user user_access() permissions as well
 }
 
 /**
@@ -125,6 +149,9 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
   );
 
   $root_path = drupal_get_path('module', 'pdf_using_mpdf');
+  $module_path = drupal_get_path('module', 'pdf_using_mpdf');
+  global $theme_path;
+
   $page = variable_get('pdf_using_mpdf_pdf_page_size');
   $font_size = variable_get('pdf_using_mpdf_pdf_font_size');
 
@@ -225,16 +252,23 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
 
   // Setting CSS stylesheet to PDF.
   $stylesheet = variable_get('pdf_using_mpdf_pdf_css_file');
-
+  $stylesheet_content = NULL;
   if (isset($stylesheet) && $stylesheet != NULL) {
-    $css_file = file_scan_directory($root_path, '/.*\.css$/');
-    if (isset($css_file[$root_path . '/' . $stylesheet])) {
-      $stylesheet = file_get_contents($root_path . '/' . $stylesheet);
-      $mpdf->WriteHTML($stylesheet, 1);
+    $css_file_module = file_scan_directory($module_path, '/.*\.css$/');
+    $css_file_theme = file_scan_directory($theme_path, '/.*\.css$/');
+    // Check module directory
+    if (isset($css_file_module[$module_path . '/' . $stylesheet])) {
+      $stylesheet_content = file_get_contents($module_path . '/' . $stylesheet);
+      $mpdf->WriteHTML($stylesheet_content, 1);
+    }
+    // Check theme directory
+    elseif (isset($css_file_theme[$theme_path . '/' . $stylesheet])) {
+      $stylesheet_content = file_get_contents($theme_path . '/' . $stylesheet);
+      $mpdf->WriteHTML($stylesheet_content, 1);
     }
     else {
       drupal_set_message(t('CSS style Sheet mentioned in PDF setting was not found.'), 'warning');
-      return FALSE;
+     // return TRUE;
     }
   }
 
@@ -250,6 +284,7 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
   else {
     // Dialog box for Download as PDF.
     $mpdf->Output($filename . '.pdf', 'D');
+    exit;
   }
   return TRUE;
 }
@@ -305,5 +340,37 @@ function pdf_using_mpdf_library_exist() {
   }
   else {
     return FALSE;
+  }
+}
+
+/**
+ * Implements hook_entity_info_alter().
+ */
+function pdf_using_mpdf_entity_info_alter(&$info) {
+  // Add the 'Print' view mode for nodes.
+  $info['node']['view modes'] += array(
+    'PDF' => array(
+      'label' => t('PDF'),
+      'custom settings' => FALSE,
+    ),
+  );
+}
+
+/**
+ * Implements hook_preprocess_node().
+ */
+function pdf_using_mpdf_preprocess_node(&$vars) {
+  if ($vars['view_mode'] == 'PDF') {
+    $vars['theme_hook_suggestions'][] = 'node__' . $vars['type'] . '__pdf';
+  }
+}
+
+/**
+ * Implements hook_node_view_alter().
+ */
+function pdf_using_mpdf_node_view_alter(&$build) {
+  if ($build['#view_mode'] == 'PDF') {
+    // Remove contextual links
+    unset($build['#contextual_links']);
   }
 }
