@@ -96,6 +96,10 @@ function _pdf_using_mpdf_attributes_access($node) {
  *   name of the PDF file to be generated.
  */
 function _pdf_using_mpdf_generator($html, $filename = NULL) {
+
+  ini_set('Display_errors', 'On');
+  error_reporting(E_ALL);
+
   // International Paper Sizes ( width x height).
   $paper_size = array(
     '4A0' => array('w' => 1682, 'h' => 2378),
@@ -154,9 +158,10 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
 
   $page = variable_get('pdf_using_mpdf_pdf_page_size');
   $font_size = variable_get('pdf_using_mpdf_pdf_font_size');
+  $font_style = variable_get('pdf_using_mpdf_pdf_default_font');
 
   // DEFAULT PDF margin Values.
-  $margin_top = variable_get('pdf_using_mpdf_margin_top', 16);;
+  $margin_top = variable_get('pdf_using_mpdf_margin_top', 16);
   $margin_right = variable_get('pdf_using_mpdf_margin_right', 15);
   $margin_bottom = variable_get('pdf_using_mpdf_margin_bottom', 16);
   $margin_left = variable_get('pdf_using_mpdf_margin_left', 15);
@@ -168,7 +173,7 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
     '',
     array($paper_size[$page]['w'], $paper_size[$page]['h']),
     $font_size,
-    '',
+    $font_style,
     $margin_left,
     $margin_right,
     $margin_top,
@@ -177,15 +182,23 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
     $margin_footer
   );
 
+  // set document DPI
+  $mpdf->dpi = (int) variable_get('pdf_using_mpdf_dpi', 96);
+
+  // Set image DPI
+  $mpdf->img_dpi = (int) variable_get('pdf_using_mpdf_img_dpi', 96);
+
   // Enabling header option if available.
   $header = variable_get('pdf_using_mpdf_pdf_header');
   if (isset($header) && $header != NULL) {
+    $header = token_replace($header);
     $mpdf->SetHTMLHeader($header);
   }
 
   // Enabling Footer option if available.
   $footer = variable_get('pdf_using_mpdf_pdf_footer');
   if (isset($footer) && $footer != NULL) {
+    $footer = token_replace($footer);
     $mpdf->SetHTMLFooter($footer);
   }
 
@@ -268,7 +281,7 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
     }
     else {
       drupal_set_message(t('CSS style Sheet mentioned in PDF setting was not found.'), 'warning');
-     // return TRUE;
+      return TRUE;
     }
   }
 
@@ -276,16 +289,49 @@ function _pdf_using_mpdf_generator($html, $filename = NULL) {
   $mpdf->WriteHTML($html);
 
   // Generating PDF File.
-  if (variable_get('pdf_using_mpdf_pdf_save_option') == '0') {
-    // Open in same browser.
-    $mpdf->Output($filename . '.pdf', 'I');
-    exit;
+  switch(variable_get('pdf_using_mpdf_pdf_save_option')) {
+    case 1:
+      // Dialog box for Download as PDF.
+      $mpdf->Output($filename . '.pdf', 'D');
+      exit;
+      break;
+    case 2:
+      $folder = pdf_using_mpdf_get_folder();
+      if (is_dir(drupal_realpath($folder)) ) {
+        if (!pdf_using_mpdf_is_writable(drupal_realpath($folder))) { die('not writtable');
+          if (drupal_rmdir($folder)) {
+            drupal_mkdir($folder);
+            drupal_chmod($folder, 0777);
+          }
+          else {
+            drupal_set_message(t("Please ensure that public folder is writable."));
+            exit;
+          }
+        }
+      } else {
+        if (pdf_using_mpdf_is_writable(drupal_realpath(file_build_uri('public://')))) {
+          drupal_mkdir($folder);
+          drupal_chmod($folder, 0777);
+        }
+        else {
+          drupal_set_message(t("Please ensure that public folder is writable."));
+          exit;
+        }
+      }
+      // Save to server 'Public file system path'.
+      $path = $folder . '/' . $filename . '.pdf';
+      $mpdf->Output($path , 'F');
+      drupal_goto($_SERVER['HTTP_REFERER']);
+      exit;
+      break;
+    case 0:
+    default:
+      // Open in same browser.
+      $mpdf->Output($filename . '.pdf', 'I'); 
+      exit;
+      break;
   }
-  else {
-    // Dialog box for Download as PDF.
-    $mpdf->Output($filename . '.pdf', 'D');
-    exit;
-  }
+  
   return TRUE;
 }
 
@@ -374,3 +420,53 @@ function pdf_using_mpdf_node_view_alter(&$build) {
     unset($build['#contextual_links']);
   }
 }
+
+/*
+ * Function to check if a folder/file is writable
+ */
+function pdf_using_mpdf_is_writable($path) {
+  if ($path{strlen($path)-1} == '/') {
+    return drupal_is_writable($path . uniqid(mt_rand()) . '.tmp');
+  }
+  elseif (is_dir($path)) {
+    return pdf_using_mpdf_is_writable($path . '/' . uniqid( mt_rand()) . '.tmp');
+  }
+  $rm = file_exists( $path );
+  $f = @fopen( $path, 'a' );
+  if ($f === FALSE)
+    return FALSE;
+  fclose( $f );
+  if (!$rm)
+    unlink( $path );
+  return TRUE;
+}
+
+/*
+ * Function to create pdf_using_mpdf folder
+ */
+function pdf_using_mpdf_create_folder(stdClass $pdfmpdf = NULL) {
+  $folder = pdf_using_mpdf_get_folder($pdfmpdf);
+  $result = file_prepare_directory($folder, FILE_CREATE_DIRECTORY | FILE_MODIFY_PERMISSIONS);
+  if ( !$result ) {
+    watchdog('file system', 'The directory %folder does not exist or is not writable.', array('%folder' => $folder), WATCHDOG_ERROR);
+  }
+  drupal_chmod($folder, 0777);
+  return $result;
+}
+
+/**
+ *  Get the folder for pdf files.
+ */
+function pdf_using_mpdf_get_folder(stdClass $pdfmpdf = NULL) {
+  $folder = &drupal_static(__FUNCTION__);
+  if ( !isset($folder) ) {
+    $folder = variable_get('pdf_using_mpdf', 'pdf_using_mpdf');
+  }
+  if ( !empty($pdfmpdf->smid) ) {
+    return file_build_uri($folder . '/' . $pdfmpdf->smid);
+  }
+  else {
+    return file_build_uri($folder);
+  }
+}
+

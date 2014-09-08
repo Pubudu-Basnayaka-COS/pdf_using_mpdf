@@ -23,15 +23,16 @@ function pdf_using_mpdf_config() {
     $form['pdf']['pdf_using_mpdf_pdf_filename'] = array(
       '#type' => 'textfield',
       '#title' => t('PDF Filename'),
-      "#required" => TRUE,
+      '#required' => TRUE,
       '#description' => t('Default filename : !default_filename will be used.', array('!default_filename' => PDF_USING_MPDF_PDF_DEFAULT_FILENAME)),
       '#default_value' => isset($filename) && $filename != NULL ? $filename : PDF_USING_MPDF_PDF_DEFAULT_FILENAME,
     );
     $form['pdf']['pdf_using_mpdf_pdf_save_option'] = array(
       '#type' => 'radios',
       '#title' => t('Open PDF File in'),
-      '#options' => array(t('Web Browser'), t('Save Dialog Box')),
-      '#default_value' => (variable_get('pdf_using_mpdf_pdf_save_option') == '0') ? 0 : 1,
+      '#options' => array(t('Web Browser'), t('Save Dialog Box'), t('Save to Server')),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_save_option'),
+      '#description' => t("Default's to Web Browser."),
     );
 
     // PDF document properties.
@@ -118,8 +119,15 @@ function pdf_using_mpdf_config() {
       '#type' => 'textfield',
       '#size' => 5,
       '#title' => t('Font Size'),
-      '#default_value' => variable_get('pdf_using_mpdf_pdf_font_size'),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_font_size', 10),
     );
+    $form['pdf']['page_setting']['pdf_using_mpdf_pdf_default_font'] = array(
+      '#type' => 'select',
+      '#title' => t('Default Font Style'),
+      '#options' => array('DejaVuSerif' => 'Serif', 'DejaVuSerifCondensed' => 'Serif Condensed', 'DejaVuSans' => 'Sans Serif', 'DejaVuSansCondensed' => 'Sans Serif Condensed', 'DejaVuSansMono' => 'Monospaced'),
+      '#default_value' => variable_get('pdf_using_mpdf_pdf_default_font', 'DejaVuSerif'),
+      '#description' => t('This style can be overridden in the stylesheet.'),
+    ); 
     $form['pdf']['page_setting']['pdf_using_mpdf_pdf_page_size'] = array(
       '#type' => 'select',
       '#title' => t('Page Size'),
@@ -132,6 +140,18 @@ function pdf_using_mpdf_config() {
         'SRA0' => 'SRA0', 'SRA1' => 'SRA1', 'SRA2' => 'SRA2', 'Letter' => 'Letter', 'Legal' => 'Legal',
       ),
       '#default_value' => variable_get('pdf_using_mpdf_pdf_page_size'),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_dpi'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Document DPI'),
+      '#default_value' => variable_get('pdf_using_mpdf_dpi', 96),
+    );
+    $form['pdf']['page_setting']['pdf_using_mpdf_img_dpi'] = array(
+      '#type' => 'textfield',
+      '#size' => 5,
+      '#title' => t('Image DPI'),
+      '#default_value' => variable_get('pdf_using_mpdf_img_dpi', 96),
     );
 
     // Watermark Text/ Image option.
@@ -306,9 +326,14 @@ function pdf_using_mpdf_config_validate($form, $form_state) {
     if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_header']) && $form_state['values']['pdf_using_mpdf_margin_header'] >= 0)) {
       form_set_error('pdf_using_mpdf_margin_header', t('PDF header margin should be numeric and greater than -1.'));
     }
-
     if (!(is_numeric($form_state['values']['pdf_using_mpdf_margin_footer']) && $form_state['values']['pdf_using_mpdf_margin_footer'] >= 0)) {
       form_set_error('pdf_using_mpdf_margin_footer', t('PDF footer margin should be numeric and greater than -1.'));
+    }    
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_dpi']) && $form_state['values']['pdf_using_mpdf_dpi'] > 0)) {
+      form_set_error('pdf_using_mpdf_dpi', t('Document DPI should be numeric and greater than 0.'));
+    }    
+    if (!(is_numeric($form_state['values']['pdf_using_mpdf_img_dpi']) && $form_state['values']['pdf_using_mpdf_img_dpi'] > 0)) {
+      form_set_error('pdf_using_mpdf_img_dpi', t('Image DPI should be numeric and greater than 0.'));
     }
   }
 }
