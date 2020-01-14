@@ -16,5 +16,16 @@ interface ConvertToPdfInterface {
    * 
    * @return mixed
    */
-  function convert($html);
+  public function convert($html);
+
+  /**
+   * Converts html to PDF and returns the content as
+   * a string.
+   *
+   * @param string $html
+   *   The html that will be converted into PDF content.
+   *
+   * @return string
+   */
+  public function convertToString($html);
 }

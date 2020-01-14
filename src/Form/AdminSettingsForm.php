@@ -1,11 +1,40 @@
 <?php
 namespace Drupal\pdf_using_mpdf\Form;
 
+use Drupal\Core\Entity\EntityTypeManager;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\file\Entity\File;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class AdminSettingsForm extends ConfigFormBase {
+
+  /**
+   * The entity type manager service.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManager
+   */
+  protected $entityTypeManager;
+
+  /**
+   * Constructs a NodeController object.
+   *
+   * @param \Drupal\Core\Entity\EntityTypeManager $entityTypeManager
+   *   The entity type manager.
+   */
+  public function __construct(EntityTypeManager $entityTypeManager) {
+    $this->entityTypeManager = $entityTypeManager;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    return new static(
+      $container->get('entity_type.manager')
+    );
+  }
+
   /**
    * {@inheritdoc}
    */
@@ -283,6 +312,28 @@ class AdminSettingsForm extends ConfigFormBase {
       '#default_value' => $settings['pdf_css_file'],
     ];
 
+    $types = $this->entityTypeManager
+      ->getStorage('node_type')
+      ->loadMultiple();
+    $options = [];
+    foreach ($types as $type) {
+      $options[$type->id()] = $type->label();
+    }
+
+    // Enabled content types.
+    $form['pdf']['content_types'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Content types'),
+      '#open' => FALSE,
+    ];
+    $form['pdf']['content_types']['enabled_content_types'] = [
+      '#title' => $this->t('Enable PDF generation for the following node types.'),
+      '#type' => 'select',
+      '#multiple' => TRUE,
+      '#options' => $options,
+      '#default_value' => $settings['enabled_content_types'],
+    ];
+
     return parent::buildForm($form, $form_state);
   }
 
@@ -378,6 +429,7 @@ class AdminSettingsForm extends ConfigFormBase {
       'pdf_header' => $values['pdf_header'],
       'pdf_footer' => $values['pdf_footer'],
       'pdf_css_file' => $values['pdf_css_file'],
+      'enabled_content_types' => $values['enabled_content_types'] ? $values['enabled_content_types'] : [],
     ];
 
     if (isset($values['remove_pwd'])) {

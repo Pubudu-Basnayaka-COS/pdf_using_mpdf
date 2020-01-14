@@ -31,3 +31,4 @@ pdf_using_mpdf:
   pdf_footer: ''
   pdf_password: ''
   pdf_css_file: ''
+  enabled_content_types: {  }

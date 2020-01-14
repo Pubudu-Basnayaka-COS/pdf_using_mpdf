@@ -2,6 +2,7 @@
 
 namespace Drupal\pdf_using_mpdf\Conversion;
 
+use Drupal\node\NodeInterface;
 use Drupal\pdf_using_mpdf\ConvertToPdfInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Render\RendererInterface;
@@ -46,6 +47,20 @@ class ConvertToPdf implements ConvertToPdfInterface {
   protected $settings;
 
   /**
+   * The node object.
+   *
+   * @var \Drupal\node\NodeInterface|mixed|null
+   */
+  protected $node;
+
+  /**
+   * The PDF filename.
+   *
+   * @var string $filename
+   */
+  protected $filename;
+
+  /**
    * ConvertToPdf constructor.
    * @param RendererInterface $renderer
    */
@@ -53,6 +68,11 @@ class ConvertToPdf implements ConvertToPdfInterface {
     $this->renderer = $renderer;
     $this->configFactory = $config_factory;
     $this->token = $token;
+
+    $node = \Drupal::routeMatch()->getParameter('node');
+    if ($node instanceof NodeInterface) {
+      $this->node = $node;
+    }
   }
 
   /**
@@ -84,6 +104,29 @@ class ConvertToPdf implements ConvertToPdfInterface {
       return;
     }
     $this->generator($html);
+    $this->showPdf();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function convertToString($html) {
+    $this->settings = $this->getConfigValues();
+    if (empty($html)) {
+      drupal_get_messages('error');
+      drupal_set_message(t('No content. PDF cannot be generated for this path.'), 'error');
+      return;
+    }
+    $this->generator($html);
+
+    return $this->mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
+  }
+
+  /**
+   * Gets the PDF filename.
+   */
+  public function getFilename() {
+    return $this->filename;
   }
 
   /**
@@ -91,8 +134,6 @@ class ConvertToPdf implements ConvertToPdfInterface {
    *
    * @param string $html
    *   contents of the template already with the node data.
-   * @param string $filename
-   *   name of the PDF file to be generated.
    */
   protected function generator($html) {
     $styles = $this->importStyles();
@@ -108,7 +149,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     $this->mpdf->WriteHTML($html, 2);
     $this->applyProperties();
     $this->setFooter();
-    $this->showPdf();
+    $this->setFilename();
   }
 
   /**
@@ -117,7 +158,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
   protected function setHeader() {
     $header = $this->settings['pdf_header'];
     if (isset($header) && $header != NULL) {
-      $header = $this->token->replace($header);
+      $header = $this->replaceTokens($header);
       $this->mpdf->SetHTMLHeader($header);
     }
   }
@@ -185,30 +226,34 @@ class ConvertToPdf implements ConvertToPdfInterface {
   protected function setFooter() {
     $footer = $this->settings['pdf_footer'];
     if (isset($footer) && $footer != NULL) {
-      $footer = $this->token->replace($footer);
+      $footer = $this->replaceTokens($footer);
       $this->mpdf->SetHTMLFooter($footer);
     }
+  }
+
+  /**
+   * Sets the PDF filename.
+   */
+  protected function setFilename() {
+    $this->filename = $this->replaceTokens($this->settings['pdf_filename']);
   }
 
   /**
    * Show PDF to the user.
    */
   public function showPdf() {
-    $filename = $this->settings['pdf_filename'];
-    $filename = $this->token->replace($filename);
-
     switch($this->settings['pdf_save_option']) {
       case 0:
-        $this->mpdf->Output($filename . '.pdf', \Mpdf\Output\Destination::INLINE);
+        $this->mpdf->Output($this->filename . '.pdf', \Mpdf\Output\Destination::INLINE);
         break;
       case 1:
-        $this->mpdf->Output($filename . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);
+        $this->mpdf->Output($this->filename . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);
         break;
       case 2:
         $folder = \Drupal::service('file_system')->realpath(file_default_scheme() . "://");
         $folder .= '/pdf_using_mpdf';
-        $this->mpdf->Output($folder . '/' . $filename . '.pdf' , \Mpdf\Output\Destination::FILE);
-        drupal_set_message(t('PDF File <em>@filename</em> has been saved to the server.', ['@filename' => $filename . '.pdf']));
+        $this->mpdf->Output($folder . '/' . $this->filename . '.pdf' , \Mpdf\Output\Destination::FILE);
+        drupal_set_message(t('PDF File <em>@filename</em> has been saved to the server.', ['@filename' => $this->filename . '.pdf']));
         break;
     }
   }
@@ -234,6 +279,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
       'margin_footer' => $this->settings['margin_footer'],
       'dpi' => $this->settings['dpi'],
       'img_dpi' => $this->settings['img_dpi'],
+      'enabled_content_types' => $this->settings['enabled_content_types'],
     ];
 
     return $config;
@@ -252,6 +298,22 @@ class ConvertToPdf implements ConvertToPdfInterface {
     }
 
     return $file;
+  }
+
+  /**
+   * Replaces tokens.
+   *
+   * @param $text
+   *   The text that can contain tokens.
+   *
+   * @return string
+   */
+  protected function replaceTokens($text) {
+    $data = [];
+    if ($this->node) {
+      $data['node'] = $this->node;
+    }
+    return $this->token->replace($text, $data);
   }
 
 }
