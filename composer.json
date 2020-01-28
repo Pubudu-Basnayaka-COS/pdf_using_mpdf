@@ -1,12 +1,16 @@
 {
-    "name": "drupal/pdf_using_mpdf8",
+    "name": "drupal/pdf_using_mpdf",
     "type": "drupal-module",
-    "homepage": "https://www.drupal.org/project/pdf_using_mpdf8",
+    "homepage": "https://www.drupal.org/project/pdf_using_mpdf",
     "license": "GPL-2.0+",
     "authors": [
       {
         "name": "Gauravjeet Singh",
         "homepage": "https://www.drupal.org/u/gauravjeet"
+      },
+      {
+        "name": "Erik Ruiter",
+        "homepage": "https://www.drupal.org/u/eruiter"
       }
     ],
     "description": "Convert to PDF from HTML",

@@ -9,7 +9,7 @@ Requirements
 * mPDF(>=7.0.0)
 * Use composer to install the module's dependencies.
 ```
-  composer require drupal/pdf_using_mpdf8:^1.0
+  composer require drupal/pdf_using_mpdf:^1.0
 ```
 
 Configuration

@@ -1,4 +1,3 @@
-#TODO: set access permission here.
 pdf_using_mpdf.admin_form:
   path: 'admin/config/user-interface/mpdf'
   defaults:

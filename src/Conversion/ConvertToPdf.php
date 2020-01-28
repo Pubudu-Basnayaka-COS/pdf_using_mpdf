@@ -8,41 +8,46 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Utility\Token;
 use Drupal\file\Entity\File;
-use \Mpdf\Mpdf;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 
+/**
+ * Class ConvertToPdf.
+ */
 class ConvertToPdf implements ConvertToPdfInterface {
 
   /**
+   * The render interface.
    *
-   * @var \Drupal\Core\Render\RendererInterface RendererInterface
+   * @var \Drupal\Core\Render\RendererInterface
    */
   protected $renderer;
 
   /**
    * The Mpdf object.
    *
-   * @var \Mpdf\Mpdf $mpdf
+   * @var \Mpdf\Mpdf
    */
   protected $mpdf;
 
   /**
-   * Token object.
+   * Token service.
    *
-   * @var \Drupal\Core\Utility\Token $token
+   * @var \Drupal\Core\Utility\Token
    */
   protected $token;
 
   /**
-   * Configuration object.
+   * Config factory.
    *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
    */
   protected $configFactory;
 
   /**
-   * pdf_using_mpdf settings.
+   * Settings.
    *
-   * @var array $settings
+   * @var array
    */
   protected $settings;
 
@@ -56,13 +61,19 @@ class ConvertToPdf implements ConvertToPdfInterface {
   /**
    * The PDF filename.
    *
-   * @var string $filename
+   * @var string
    */
   protected $filename;
 
   /**
    * ConvertToPdf constructor.
-   * @param RendererInterface $renderer
+   *
+   * @param \Drupal\Core\Render\RendererInterface $renderer
+   *   The render interface.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   Config factory.
+   * @param \Drupal\Core\Utility\Token $token
+   *   Token service.
    */
   public function __construct(RendererInterface $renderer, ConfigFactoryInterface $config_factory, Token $token) {
     $this->renderer = $renderer;
@@ -77,7 +88,9 @@ class ConvertToPdf implements ConvertToPdfInterface {
 
   /**
    * Get configuration values of this module.
+   *
    * @return array
+   *   Config settings.
    */
   protected function getConfigValues() {
     return $this->configFactory
@@ -92,7 +105,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     $mpdf_config = $this->getDefaultConfig();
     $this->mpdf = new Mpdf($mpdf_config);
   }
-  
+
   /**
    * {@inheritdoc}
    */
@@ -119,7 +132,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     }
     $this->generator($html);
 
-    return $this->mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
+    return $this->mpdf->Output('', Destination::STRING_RETURN);
   }
 
   /**
@@ -133,7 +146,9 @@ class ConvertToPdf implements ConvertToPdfInterface {
    * Generate the PDF file using the Mpdf library.
    *
    * @param string $html
-   *   contents of the template already with the node data.
+   *   Contents of the template already with the node data.
+   *
+   * @throws \Mpdf\MpdfException
    */
   protected function generator($html) {
     $styles = $this->importStyles();
@@ -216,7 +231,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     // Set Password.
     $password = $this->settings['pdf_password'];
     if (!empty($password)) {
-      $this->mpdf->SetProtection(array('print', 'copy'), $password, $password);
+      $this->mpdf->SetProtection(['print', 'copy'], $password, $password);
     }
   }
 
@@ -242,17 +257,19 @@ class ConvertToPdf implements ConvertToPdfInterface {
    * Show PDF to the user.
    */
   public function showPdf() {
-    switch($this->settings['pdf_save_option']) {
+    switch ($this->settings['pdf_save_option']) {
       case 0:
-        $this->mpdf->Output($this->filename . '.pdf', \Mpdf\Output\Destination::INLINE);
+        $this->mpdf->Output($this->filename . '.pdf', Destination::INLINE);
         break;
+
       case 1:
-        $this->mpdf->Output($this->filename . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);
+        $this->mpdf->Output($this->filename . '.pdf', Destination::DOWNLOAD);
         break;
+
       case 2:
         $folder = \Drupal::service('file_system')->realpath(file_default_scheme() . "://");
         $folder .= '/pdf_using_mpdf';
-        $this->mpdf->Output($folder . '/' . $this->filename . '.pdf' , \Mpdf\Output\Destination::FILE);
+        $this->mpdf->Output($folder . '/' . $this->filename . '.pdf', Destination::FILE);
         drupal_set_message(t('PDF File <em>@filename</em> has been saved to the server.', ['@filename' => $this->filename . '.pdf']));
         break;
     }
@@ -262,6 +279,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
    * Configuration values to instantiate Mpdf constructor.
    *
    * @return array
+   *   Default configuration.
    */
   public function getDefaultConfig() {
     $orientation = $this->settings['orientation'] == 'L' ? '-L' : '';
@@ -288,7 +306,8 @@ class ConvertToPdf implements ConvertToPdfInterface {
   /**
    * Check if the custom stylesheet exists.
    *
-   * @return bool|string
+   * @return string
+   *   The css file.
    */
   protected function importStyles() {
     $file = '';
@@ -303,10 +322,11 @@ class ConvertToPdf implements ConvertToPdfInterface {
   /**
    * Replaces tokens.
    *
-   * @param $text
+   * @param string $text
    *   The text that can contain tokens.
    *
    * @return string
+   *   Text with tokens replaced.
    */
   protected function replaceTokens($text) {
     $data = [];

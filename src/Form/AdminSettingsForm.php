@@ -1,4 +1,5 @@
 <?php
+
 namespace Drupal\pdf_using_mpdf\Form;
 
 use Drupal\Core\Entity\EntityTypeManager;
@@ -7,6 +8,9 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\file\Entity\File;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+/**
+ * Admin settings form.
+ */
 class AdminSettingsForm extends ConfigFormBase {
 
   /**
@@ -79,7 +83,7 @@ class AdminSettingsForm extends ConfigFormBase {
       '#options' => [
         $this->t('Web Browser'),
         $this->t('Save Dialog Box'),
-        $this->t('Save to Server')
+        $this->t('Save to Server'),
       ],
       '#default_value' => $settings['pdf_save_option'],
     ];
@@ -173,7 +177,7 @@ class AdminSettingsForm extends ConfigFormBase {
       '#type' => 'select',
       '#title' => $this->t('Default Font Style'),
       '#description' => $this->t('These are the default fonts provided by mPDF. This may not work for HTML content if your styles already have a <em>font-family</em> property.'),
-      '#options' => $this->get_default_fonts(),
+      '#options' => $this->getDefaultFonts(),
       '#default_value' => $settings['pdf_default_font'],
     ];
     $form['pdf']['page_setting']['pdf_page_size'] = [
@@ -233,7 +237,7 @@ class AdminSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Watermark Option'),
       '#options' => [
         $this->t('Text'),
-        $this->t('Image')
+        $this->t('Image'),
       ],
       '#default_value' => $settings['watermark_option'],
     ];
@@ -263,7 +267,8 @@ class AdminSettingsForm extends ConfigFormBase {
     $form['pdf']['head_foot']['pdf_header'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Header content'),
-      '#description' => $this->t('Use a valid HTML code to write a custom header content. Example:') . ' &#60;div&#62;&#60;img src="http://www.example.com/sites/default/files/company_logo.png" width="300px" height="50px" &#62;&#60;/div&#62; &#60;hr /&#62;',
+      '#description' => $this->t('Use a valid HTML code to write a custom header content. Example: @example',
+        ['@example' => '&#60;div&#62;&#60;img src="http://www.example.com/sites/default/files/company_logo.png" width="300px" height="50px" &#62;&#60;/div&#62; &#60;hr /&#62;']),
       '#default_value' => $settings['pdf_header'],
     ];
 
@@ -271,7 +276,8 @@ class AdminSettingsForm extends ConfigFormBase {
     $form['pdf']['head_foot']['pdf_footer'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Footer content'),
-      '#description' => $this->t('Use a valid HTML code to write a custom footer content. Example:') . ' &#60;hr /&#62; &#60;div style="color:#f00; text-align:center;" &#62; &#60;strong&#62;Your Company&#60;/strong&#62;, web: &#60;a href="http://example.com"&#62;www.example.com&#60;/a&#62;, email : contact@example.com&#60;/div&#62;',
+      '#description' => $this->t('Use a valid HTML code to write a custom footer content. Example: @example',
+        ['example' => '&#60;hr /&#62; &#60;div style="color:#f00; text-align:center;" &#62; &#60;strong&#62;Your Company&#60;/strong&#62;, web: &#60;a href="http://example.com"&#62;www.example.com&#60;/a&#62;, email : contact@example.com&#60;/div&#62;']),
       '#default_value' => $settings['pdf_footer'],
     ];
 
@@ -454,8 +460,9 @@ class AdminSettingsForm extends ConfigFormBase {
    * Get default font styles provided by mPDF library.
    *
    * @return array
+   *   Default font list.
    */
-  public function get_default_fonts() {
+  public function getDefaultFonts() {
     return [
       'dejavusanscondensed' => 'DejaVuSansCondensed',
       'dejavusans' => 'DejaVuSans',
@@ -504,6 +511,7 @@ class AdminSettingsForm extends ConfigFormBase {
    * International Paper Sizes.
    *
    * @return array
+   *   Page size option list.
    */
   public function getPageSizeOptions() {
     return [

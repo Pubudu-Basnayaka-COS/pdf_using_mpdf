@@ -15,6 +15,9 @@ use Drupal\Core\Access\AccessResult;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
+/**
+ * Class GeneratePdf.
+ */
 class GeneratePdf extends ControllerBase implements ContainerInjectionInterface {
 
   /**
@@ -34,7 +37,7 @@ class GeneratePdf extends ControllerBase implements ContainerInjectionInterface 
   /**
    * The renderer service.
    *
-   * @var \Drupal\Core\Render\Renderer;
+   * @var \Drupal\Core\Render\Renderer
    */
   protected $renderer;
 
@@ -88,6 +91,7 @@ class GeneratePdf extends ControllerBase implements ContainerInjectionInterface 
    *   Current user account.
    *
    * @return \Drupal\Core\Access\AccessResult
+   *   True if user has access, false otherwise.
    */
   public function checkAccess(AccountInterface $account) {
     return AccessResult::allowedIf($account->hasPermission('generate pdf using mpdf') && $this->checkContentTypeEnabled());
@@ -97,6 +101,7 @@ class GeneratePdf extends ControllerBase implements ContainerInjectionInterface 
    * Checks if current node is enabled for viewing in PDF.
    *
    * @return bool
+   *   True if content type enabled, false otherwise.
    */
   protected function checkContentTypeEnabled() {
     $node = \Drupal::routeMatch()->getParameter('node');
@@ -115,8 +120,11 @@ class GeneratePdf extends ControllerBase implements ContainerInjectionInterface 
    * Generate a PDF file of a node.
    *
    * @param \Drupal\node\NodeInterface $node
+   *   The node object.
    *
    * @return array
+   *   Response headers.
+   *
    * @throws \Exception
    */
   public function generate(NodeInterface $node) {
@@ -131,4 +139,5 @@ class GeneratePdf extends ControllerBase implements ContainerInjectionInterface 
 
     return $response;
   }
+
 }
