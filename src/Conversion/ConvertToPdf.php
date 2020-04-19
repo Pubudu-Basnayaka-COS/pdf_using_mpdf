@@ -56,10 +56,10 @@ class ConvertToPdf implements ConvertToPdfInterface {
   }
 
   /**
-   * Get configuration values of this module.
+   * Get mPDF configuration
    * @return array
    */
-  protected function getConfigValues() {
+  public function getConfig() {
     return $this->configFactory
       ->getEditable('pdf_using_mpdf.settings')
       ->get('pdf_using_mpdf');
@@ -77,7 +77,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
    * {@inheritdoc}
    */
   public function convert($html) {
-    $this->settings = $this->getConfigValues();
+    $this->settings = $this->getConfig();
     if (empty($html)) {
       drupal_get_messages('error');
       drupal_set_message(t('No content. PDF cannot be generated for this path.'), 'error');

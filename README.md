@@ -10,7 +10,8 @@ Requirements
  ```
   composer require 'mpdf/mpdf:^8.0'
  ```
-* When the module is installed, mPDF library may not get installed automatically via `composer`
+* When the module is installed, mPDF library is not installed automatically.
+  Use the above `composer` command to install the library from the directory containing your `composer.json`
 
 
 Configuration
@@ -22,16 +23,22 @@ Configuration
 
 API
 ---
-* To generate PDF programmatically from anywhere in your project, use the following:
+* The PDF generation service needs only one parameter, `$html` is the rendered HTML.
+  To generate PDF programmatically from anywhere in your project, use the following:
  ```
    /** @var \Drupal\pdf_using_mpdf\ConvertToPdfInterface $pdf */
    $pdf = \Drupal::service('pdf_using_mpdf.conversion');
    $pdf->convert($html);
  ```
-
-* The Service needs only one parameter, $html >> this is the
-  rendered HTML for a content
-* By default, this module gives you a tab on node view that enables you to generate PDF
-  right away on one-click
-* TODO: Create a hook to extend/overwrite mPDF settings per PDF file, as desired
-
+* To alter Node HTML before generating PDF file
+```
+    function hook_html_for_pdf_alter(&$html) {
+        ...
+    }
+```
+* To alter mPDF configuration and settings before generating PDF file
+```
+    function hook_mpdf_settings_alter(&$settings) {
+        ...
+    }
+```
