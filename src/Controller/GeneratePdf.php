@@ -54,7 +54,7 @@ class GeneratePdf extends ControllerBase {
    * @return array|mixed|void
    */
   public function generate($node = NULL) {
-    // Generate 'full' view mode, this can be changed via alter hook
+    // Generate 'full' view mode, this can be changed via alter hook`
     $view = $this->entityTypeManager->getViewBuilder('node')->view($node);
     $renderedNode = render($view)->__toString();
 

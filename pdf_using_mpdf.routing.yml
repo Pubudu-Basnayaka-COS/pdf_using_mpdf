@@ -13,6 +13,7 @@ pdf_using_mpdf.generate_pdf:
   requirements:
     _access_generate_pdf: '{node}'
   options:
+    no_cache: 'TRUE'
     parameters:
       node:
         type: entity:node

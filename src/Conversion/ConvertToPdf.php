@@ -88,7 +88,6 @@ class ConvertToPdf implements ConvertToPdfInterface {
       return;
     }
 
-    // TODO: set application/pdf headers
     // Overwrite settings - altered via pdf_using_mpdf_mpdf_settings_alter()
     $this->settings = array_merge($this->getDefaultConfig(), $settings);
     $this->context = $options;
@@ -220,8 +219,6 @@ class ConvertToPdf implements ConvertToPdfInterface {
    */
   public function output() {
     $filename = $this->settings['pdf_filename'];
-
-//    echo $this->settings['pdf_save_option'];die;
     switch($this->settings['pdf_save_option']) {
       case 0:
         // Web browser
@@ -229,7 +226,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
           $this->mpdf->Output($filename, \Mpdf\Output\Destination::INLINE);
         } catch (MpdfException $e) {
           $message = 'Web browser: PDF file generation error. ' . $e->getMessage();
-          $this->logger->get('pdf_using_mpdf')->critical('Error:' . $message);
+          $this->logger->get('pdf_using_mpdf')->critical($message);
         }
         break;
 
@@ -239,7 +236,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
           $this->mpdf->Output($filename . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);
         } catch (MpdfException $e) {
           $message = 'Download: PDF file generation error. ' . $e->getMessage();
-          $this->logger->get('pdf_using_mpdf')->critical('Error:' . $message);
+          $this->logger->get('pdf_using_mpdf')->critical($message);
         }
         break;
 
@@ -257,7 +254,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
           ]));
         } catch (MpdfException $e) {
           $message = 'Save to server: PDF file generation error. ' . $e->getMessage();
-          $this->logger->get('pdf_using_mpdf')->critical('Error:' . $message);
+          $this->logger->get('pdf_using_mpdf')->critical($message);
         }
         break;
     }
@@ -270,7 +267,8 @@ class ConvertToPdf implements ConvertToPdfInterface {
    */
   public function getDefaultConfig() {
     $orientation = $this->settings['orientation'] == 'L' ? '-L' : '';
-    $config = [
+
+    return [
       'tempDir' => \Drupal::service('file_system')->getTempDirectory(),
       'useActiveForms' => TRUE,
       'format' => $this->settings['pdf_page_size'] . $orientation,
@@ -285,8 +283,6 @@ class ConvertToPdf implements ConvertToPdfInterface {
       'dpi' => $this->settings['dpi'],
       'img_dpi' => $this->settings['img_dpi'],
     ];
-
-    return $config;
   }
 
   /**
