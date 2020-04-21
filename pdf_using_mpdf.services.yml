@@ -1,7 +1,7 @@
 services:
   pdf_using_mpdf.conversion:
     class: \Drupal\pdf_using_mpdf\Conversion\ConvertToPdf
-    arguments: ['@renderer', '@config.factory', '@token']
+    arguments: ['@renderer', '@config.factory', '@token', '@logger.factory']
 
   access_check.pdf_using_mpdf.generate:
     class: Drupal\pdf_using_mpdf\Access\GeneratePdfAccessCheck

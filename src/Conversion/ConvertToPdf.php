@@ -7,36 +7,50 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Utility\Token;
 use Drupal\file\Entity\File;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use \Mpdf\Mpdf;
+use Mpdf\MpdfException;
 
 class ConvertToPdf implements ConvertToPdfInterface {
 
   /**
    *
-   * @var \Drupal\Core\Render\RendererInterface RendererInterface
+   * @var RendererInterface RendererInterface
    */
   protected $renderer;
 
   /**
    * The Mpdf object.
    *
-   * @var \Mpdf\Mpdf $mpdf
+   * @var Mpdf $mpdf
    */
   protected $mpdf;
 
   /**
    * Token object.
    *
-   * @var \Drupal\Core\Utility\Token $token
+   * @var Token $token
    */
   protected $token;
 
   /**
+   * @var array $context
+   */
+  protected $context;
+
+  /**
    * Configuration object.
    *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   * @var ConfigFactoryInterface $configFactory
    */
   protected $configFactory;
+
+  /**
+   * Logger object.
+   *
+   * @var LoggerChannelFactoryInterface $logger
+   */
+  protected $logger;
 
   /**
    * pdf_using_mpdf settings.
@@ -48,15 +62,72 @@ class ConvertToPdf implements ConvertToPdfInterface {
   /**
    * ConvertToPdf constructor.
    * @param RendererInterface $renderer
+   * @param ConfigFactoryInterface $config_factory
+   * @param Token $token
+   * @param LoggerChannelFactoryInterface $logger
    */
-  public function __construct(RendererInterface $renderer, ConfigFactoryInterface $config_factory, Token $token) {
+  public function __construct(RendererInterface $renderer, ConfigFactoryInterface $config_factory, Token $token, LoggerChannelFactoryInterface $logger) {
     $this->renderer = $renderer;
     $this->configFactory = $config_factory;
     $this->token = $token;
+    $this->logger = $logger;
+
+    // Initialize with settings from db
+    $this->settings = $this->getConfig();
   }
 
   /**
-   * Get mPDF configuration
+   * {@inheritdoc}
+   */
+  public function convert($html, $settings = [], $options = []) {
+    if (empty($html)) {
+      $this->logger
+        ->get('pdf_using_mpdf')
+        ->error(t('There was an error generating PDF - No HTML content provided.'));
+
+      return;
+    }
+
+    // TODO: set application/pdf headers
+    // Overwrite settings - altered via pdf_using_mpdf_mpdf_settings_alter()
+    $this->settings = array_merge($this->getDefaultConfig(), $settings);
+    $this->context = $options;
+    $this->generator($html);
+  }
+
+  /**
+   * @param $html
+   *   contents of the template already with the node data.
+   */
+  protected function generator($html) {
+    $styles = $this->importStyles();
+    $this->replaceAllSettingsTokens();
+
+    try {
+      $this->mpdf = new Mpdf($this->settings);
+      $this->setHeader();
+      $this->applyProperties();
+      $this->setFooter();
+
+      // Apply custom cascading styles.
+      if (!empty($styles)) {
+        $this->mpdf->WriteHTML($styles, \Mpdf\HTMLParserMode::HEADER_CSS);
+      }
+      $this->mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::HTML_BODY);
+
+      $this->output();
+    }
+    catch (MpdfException $e) {
+      $message = $e->getMessage();
+      $this->logger->get('pdf_using_mpdf')->critical('Error:' . $message);
+
+      return;
+    }
+  }
+
+  /**
+   * Get configuration from database
+   *
    * @return array
    */
   public function getConfig() {
@@ -66,60 +137,12 @@ class ConvertToPdf implements ConvertToPdfInterface {
   }
 
   /**
-   * Instantiate Mpdf object.
-   */
-  protected function init() {
-    $mpdf_config = $this->getDefaultConfig();
-    $this->mpdf = new Mpdf($mpdf_config);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function convert($html) {
-    $this->settings = $this->getConfig();
-    if (empty($html)) {
-      drupal_get_messages('error');
-      drupal_set_message(t('No content. PDF cannot be generated for this path.'), 'error');
-      return;
-    }
-
-    // TODO: set application/pdf headers
-    $this->generator($html);
-  }
-
-  /**
-   * Generate the PDF file using the Mpdf library.
-   *
-   * @param string $html
-   *   contents of the template already with the node data.
-   * @param string $filename
-   *   name of the PDF file to be generated.
-   */
-  protected function generator($html) {
-    $styles = $this->importStyles();
-
-    $this->init();
-    $this->setHeader();
-
-    // Apply custom cascading styles.
-    if (!empty($styles)) {
-      $this->mpdf->WriteHTML($styles, 1);
-    }
-
-    $this->mpdf->WriteHTML($html, 2);
-    $this->applyProperties();
-    $this->setFooter();
-    $this->showPdf();
-  }
-
-  /**
    * Set header for PDF file.
    */
   protected function setHeader() {
     $header = $this->settings['pdf_header'];
+
     if (isset($header) && $header != NULL) {
-      $header = $this->token->replace($header);
       $this->mpdf->SetHTMLHeader($header);
     }
   }
@@ -132,6 +155,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     // Set Watermark.
     $watermark_option = $this->settings['watermark_option'];
     $watermark_opacity = $this->settings['watermark_opacity'];
+
     if ($watermark_option == 0) {
       $text = $this->settings['pdf_watermark_text'];
       if (!empty($text)) {
@@ -187,30 +211,54 @@ class ConvertToPdf implements ConvertToPdfInterface {
   protected function setFooter() {
     $footer = $this->settings['pdf_footer'];
     if (isset($footer) && $footer != NULL) {
-      $footer = $this->token->replace($footer);
       $this->mpdf->SetHTMLFooter($footer);
     }
   }
 
   /**
-   * Show PDF to the user.
+   * Output PDF file
    */
-  public function showPdf() {
+  public function output() {
     $filename = $this->settings['pdf_filename'];
-    $filename = $this->token->replace($filename);
 
+//    echo $this->settings['pdf_save_option'];die;
     switch($this->settings['pdf_save_option']) {
       case 0:
-        $this->mpdf->Output($filename . '.pdf', \Mpdf\Output\Destination::INLINE);
+        // Web browser
+        try {
+          $this->mpdf->Output($filename, \Mpdf\Output\Destination::INLINE);
+        } catch (MpdfException $e) {
+          $message = 'Web browser: PDF file generation error. ' . $e->getMessage();
+          $this->logger->get('pdf_using_mpdf')->critical('Error:' . $message);
+        }
         break;
+
       case 1:
-        $this->mpdf->Output($filename . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);
+        // Save Dialog box
+        try {
+          $this->mpdf->Output($filename . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);
+        } catch (MpdfException $e) {
+          $message = 'Download: PDF file generation error. ' . $e->getMessage();
+          $this->logger->get('pdf_using_mpdf')->critical('Error:' . $message);
+        }
         break;
+
       case 2:
-        $folder = \Drupal::service('file_system')->realpath(file_default_scheme() . "://");
-        $folder .= '/pdf_using_mpdf';
-        $this->mpdf->Output($folder . '/' . $filename . '.pdf' , \Mpdf\Output\Destination::FILE);
-        drupal_set_message(t('PDF File <em>@filename</em> has been saved to the server.', ['@filename' => $filename . '.pdf']));
+        // Save to server
+        try {
+          $scheme = \Drupal::config('system.file')->get('default_scheme');
+          $folder = \Drupal::service('file_system')->realpath($scheme . "://");
+          $path = $folder . '/pdf_using_mpdf/' . $filename . '.pdf';
+
+          $this->mpdf->Output($path, \Mpdf\Output\Destination::FILE);
+          \Drupal::messenger()->addStatus(t('PDF file %filename saved to %path', [
+            '%filename' => $filename . '.pdf',
+            '%path' => $folder,
+          ]));
+        } catch (MpdfException $e) {
+          $message = 'Save to server: PDF file generation error. ' . $e->getMessage();
+          $this->logger->get('pdf_using_mpdf')->critical('Error:' . $message);
+        }
         break;
     }
   }
@@ -223,10 +271,10 @@ class ConvertToPdf implements ConvertToPdfInterface {
   public function getDefaultConfig() {
     $orientation = $this->settings['orientation'] == 'L' ? '-L' : '';
     $config = [
-      'tempDir' => file_directory_temp(),
+      'tempDir' => \Drupal::service('file_system')->getTempDirectory(),
       'useActiveForms' => TRUE,
       'format' => $this->settings['pdf_page_size'] . $orientation,
-      'default_font_size' => $this->settings['pdf_font_size'] . 'pt',
+      'default_font_size' => $this->settings['pdf_font_size'],
       'default_font' => $this->settings['pdf_default_font'],
       'margin_left' => $this->settings['margin_left'],
       'margin_right' => $this->settings['margin_right'],
@@ -248,12 +296,27 @@ class ConvertToPdf implements ConvertToPdfInterface {
    */
   protected function importStyles() {
     $file = '';
-    $path = DRUPAL_ROOT . '/' . $this->settings['pdf_css_file'];
-    if (file_exists($path)) {
-      $file = file_get_contents($path);
+
+    if (isset($this->settings['pdf_css_file']) && !empty($this->settings['pdf_css_file'])) {
+      $path = DRUPAL_ROOT . '/' . $this->settings['pdf_css_file'];
+      if (file_exists($path)) {
+        $file = file_get_contents($path);
+      }
     }
 
     return $file;
+  }
+
+  /**
+   * Replace all tokens
+   */
+  public function replaceAllSettingsTokens() {
+    $settings = [];
+    foreach ($this->settings as $key => $value) {
+      $settings[$key] = !is_array($value) ? $this->token->replace($value, $this->context) : $value;
+    }
+
+    $this->settings = $settings;
   }
 
 }

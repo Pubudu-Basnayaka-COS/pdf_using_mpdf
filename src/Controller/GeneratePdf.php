@@ -6,8 +6,10 @@ use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\node\Entity\Node;
 use Drupal\pdf_using_mpdf\Conversion\ConvertToPdf;
+use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 class GeneratePdf extends ControllerBase {
 
@@ -47,27 +49,26 @@ class GeneratePdf extends ControllerBase {
   }
 
   /**
-   * @param Node $node
-   * @return array
+   * @param Node|null $node
+   *
+   * @return array|mixed|void
    */
   public function generate($node = NULL) {
-    $output = '';
+    // Generate 'full' view mode, this can be changed via alter hook
+    $view = $this->entityTypeManager->getViewBuilder('node')->view($node);
+    $renderedNode = render($view)->__toString();
 
-    if ($node->id()) {
-      $view = $this->entityTypeManager->getViewBuilder('node')->view($node);
-      $renderedNode = render($view)->__toString();
+    // Let other modules alter HTML for PDF generation of current node
+    $this->moduleHandler->alter('html_for_pdf', $renderedNode);
 
-      // Let other modules alter HTML for PDF generation of current node
-      $this->moduleHandler->alter('html_for_pdf', $renderedNode);
+    // Let other modules alter and overwrite mPDF settings
+    $settings = $this->convertToPdf->getConfig();
+    $this->moduleHandler->alter('mpdf_settings', $settings);
 
-      // Let other modules alter and overwrite mPDF settings
-      $settings = $this->convertToPdf->getConfig();
-      $this->moduleHandler->alter('mpdf_settings', $settings);
+    $this->convertToPdf->convert($renderedNode, $settings, ['node' => $node]);
+    $url = Url::fromRoute('entity.node.canonical', ['node' => $node->id()], ['absolute' => TRUE]);
 
-      $output = $this->convertToPdf->convert($renderedNode);
-    }
-
-    return $output;
+    return new RedirectResponse($url->toString());
   }
 
 }
