@@ -4,4 +4,4 @@ administer mpdf settings:
   restrict access: true
 
 permission_callbacks:
-  - Drupal\pdf_using_mpdf\GeneratePermissions::generatePermissions
+  - Drupal\pdf_using_mpdf\PdfUsingMpdfNodeTypePermissions::accessPermissions

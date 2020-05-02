@@ -29,7 +29,12 @@ class GeneratePdf extends ControllerBase {
   protected $convertToPdf;
 
   /**
-   * Inject ConvertToPdf service.
+   * Inject ConvertToPdf service
+   *
+   * GeneratePdf constructor.
+   * @param ConvertToPdf $convert
+   * @param EntityTypeManagerInterface $entityTypeManager
+   * @param ModuleHandlerInterface $moduleHandler
    */
   public function __construct(ConvertToPdf $convert, EntityTypeManagerInterface $entityTypeManager, ModuleHandlerInterface $moduleHandler) {
     $this->convertToPdf = $convert;

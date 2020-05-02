@@ -1,10 +1,11 @@
 <?php
 
+
 /**
  * Implements hook_html_for_pdf_alter()
  */
 function pdf_using_mpdf_html_for_pdf_alter(&$html) {
-// ...
+//  ...
 }
 
 /**
