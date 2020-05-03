@@ -4,7 +4,7 @@ namespace Drupal\pdf_using_mpdf\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\node\Entity\Node;
+use Drupal\node\NodeInterface;
 use Drupal\pdf_using_mpdf\Conversion\ConvertToPdf;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -56,11 +56,11 @@ class GeneratePdf extends ControllerBase {
   /**
    * Generate a PDF for a given node
    *
-   * @param Node|null $node
+   * @param NodeInterface|null $node
    * @return RedirectResponse
    */
   public function generate($node = NULL) {
-    // Generate 'full' view mode, this can be changed via alter hook`
+    // Use 'full' view mode, this can be altered via hooks, if needed
     $view = $this->entityTypeManager->getViewBuilder('node')->view($node);
     $renderedNode = render($view)->__toString();
 

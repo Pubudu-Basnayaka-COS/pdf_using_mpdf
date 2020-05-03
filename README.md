@@ -1,7 +1,7 @@
 Introduction
 ------------
-* Use this module to convert any HTML to PDF using the mPDF PHP Library.
-* HTML <form> is supported -- use this to create editable PDF files.
+* Use this module to convert HTML to PDF using the mPDF PHP Library
+* Use this module to create editable PDF files
 
 
 Requirements
@@ -16,18 +16,33 @@ Requirements
 
 Configuration
 -------------
-* Settings can be configured in the following places: **admin/config/user-interface/mpdf**
-* This is where all the module-specific configuration options can be set
-* Set permissions for what roles can generate PDF
+* Go to this URL and set your PDF preferences : **/admin/config/user-interface/mpdf**
+* Set permissions for what roles can generate PDF : **/admin/people/permissions**
 
 
-API
----
-* The PDF generation service needs only one parameter, `$html` is the rendered HTML.
-  To generate PDF programmatically from anywhere in your project, use the following:
- ```
+Usage
+-----
+* This module provides PDF generation for nodes out-of-the-box
+* After permissions have been set for node types, use `Generate PDF` URL on node view to generate a valid PDF
+* For any other entity, or an HTML, refer below
+
+
+For Developers
+--------------
+* Use a custom Drupal service `pdf_using_mpdf.conversion` for PDF generation
+* This service primarily needs `$html`
+* To generate a PDF programmatically from anywhere in your project, use the following:
+
+ ```php
    /** @var \Drupal\pdf_using_mpdf\ConvertToPdfInterface $pdf */
-   $pdf = \Drupal::service('pdf_using_mpdf.conversion');
-   $pdf->convert($html);
+   $pdfService = \Drupal::service('pdf_using_mpdf.conversion');
+   $pdfService->convert($html, $settings, $context);
  ```
-* Check the `pdf_using_mpdf.api.php` to look at the hooks provided by this module
+    Parameters used above :
+    -----------------------
+    $html                 > Rendered HTML of an entity or regular HTML tags
+    $settings (optional)  > Use this parameter to overwrite settings from the configuration page
+    $context  (optional)  > Useful to replace tokens set in the mPDF configuration
+
+* For even better control, checkout `pdf_using_mpdf.api.php` file to look at the hooks provided by this module
+* With these hooks, you can use a separate set of mPDF settings for every use case

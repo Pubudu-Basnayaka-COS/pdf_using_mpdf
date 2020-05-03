@@ -223,6 +223,11 @@ class ConvertToPdf implements ConvertToPdfInterface {
       case 0:
         // Web browser
         try {
+          // Set (if not already) title to show on the browser as file name
+          if (empty($this->settings['pdf_set_title'])) {
+            $this->mpdf->SetTitle($filename . '.pdf');
+          }
+
           $this->mpdf->Output($filename, \Mpdf\Output\Destination::INLINE);
         } catch (MpdfException $e) {
           $message = 'Web browser: PDF file generation error. ' . $e->getMessage();
