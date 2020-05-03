@@ -54,21 +54,22 @@ class GeneratePdf extends ControllerBase {
   }
 
   /**
-   * @param Node|null $node
+   * Generate a PDF for a given node
    *
-   * @return array|mixed|void
+   * @param Node|null $node
+   * @return RedirectResponse
    */
   public function generate($node = NULL) {
     // Generate 'full' view mode, this can be changed via alter hook`
     $view = $this->entityTypeManager->getViewBuilder('node')->view($node);
     $renderedNode = render($view)->__toString();
 
-    // Let other modules alter HTML for PDF generation of current node
-    $this->moduleHandler->alter('html_for_pdf', $renderedNode);
+    // Let other modules alter HTML for PDF generation
+    $this->moduleHandler->alter('mpdf_html', $renderedNode, $node);
 
     // Let other modules alter and overwrite mPDF settings
     $settings = $this->convertToPdf->getConfig();
-    $this->moduleHandler->alter('mpdf_settings', $settings);
+    $this->moduleHandler->alter('mpdf_settings', $settings, $node);
 
     $this->convertToPdf->convert($renderedNode, $settings, ['node' => $node]);
     $url = Url::fromRoute('entity.node.canonical', ['node' => $node->id()], ['absolute' => TRUE]);
