@@ -219,7 +219,7 @@ class AdminSettingsForm extends ConfigFormBase {
     ];
     $form['tab_watermark']['watermark_image'] = [
       '#type' => 'managed_file',
-      '#default_value' => $settings['watermark_image'],
+      '#default_value' => !empty($settings['watermark_image']) ? $settings['watermark_image'] : [],
       '#upload_location' => 'public://pdf_using_mpdf',
       '#upload_validators' => [
         'file_validate_extensions' => ['gif png jpg jpeg'],
@@ -269,7 +269,7 @@ class AdminSettingsForm extends ConfigFormBase {
       '#group' => 'tab',
     ];
 
-    $pwd = $settings['pdf_password'];
+    $pwd = !empty($settings['pdf_password']) ? $settings['pdf_password'] : NULL;
     if (isset($pwd) && $pwd != NULL) {
       $form['tab_password']['msg'] = [
         '#type' => 'markup',
@@ -409,7 +409,7 @@ class AdminSettingsForm extends ConfigFormBase {
       'watermark_option' => $values['watermark_option'],
       'watermark_opacity' => $values['watermark_opacity'],
       'pdf_watermark_text' => $values['pdf_watermark_text'],
-      'watermark_image' => $values['watermark_image'],
+      'watermark_image' => !empty($values['watermark_image']) ? $values['watermark_image'] : [],
       'pdf_header' => $values['pdf_header'],
       'pdf_footer' => $values['pdf_footer'],
       'pdf_css_file' => $values['pdf_css_file'],

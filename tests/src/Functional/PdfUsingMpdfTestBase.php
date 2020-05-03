@@ -4,7 +4,6 @@ namespace Drupal\Tests\pdf_using_mpdf\Functional;
 
 use Drupal\node\NodeTypeInterface;
 use Drupal\Tests\BrowserTestBase;
-use Mpdf\Mpdf;
 
 /**
  * Class PdfUsingMpdfTestBase
@@ -76,6 +75,7 @@ class PdfUsingMpdfTestBase extends BrowserTestBase {
       'administer permissions',
       'access content',
       'administer content types',
+      'administer mpdf settings',
     ]);
 
     // Authenticated user
@@ -96,17 +96,9 @@ class PdfUsingMpdfTestBase extends BrowserTestBase {
       ->loadMultiple();
   }
 
-  /**
-   * Check that the mPDF library is installed
-   */
-//  public function testMpdfLibraryExists() {
-//    $this->assertexis
-//  }
 
   /**
-   * Function performed at the end of the tests.
-   *
-   * Deletes the directory created during the clone site test.
+   * {@inheritdoc}
    */
   public function tearDown() {
     parent::tearDown();
