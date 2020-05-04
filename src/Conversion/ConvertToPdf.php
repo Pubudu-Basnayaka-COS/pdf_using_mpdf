@@ -89,7 +89,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     }
 
     // Overwrite settings - altered via hook_mpdf_settings_alter()
-    $this->settings = array_merge($this->getDefaultConfig(), $settings);
+    $this->settings = array_merge($this->settings, $this->getDefaultConfig(), $settings);
     $this->context = $options;
     $this->generator($html);
   }
