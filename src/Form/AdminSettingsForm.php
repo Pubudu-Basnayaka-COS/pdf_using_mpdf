@@ -238,7 +238,9 @@ class AdminSettingsForm extends ConfigFormBase {
     $form['tab_head'] = [
       '#type' => 'details',
       '#title' => $this->t('Header'),
-      '#description' => $this->t('use {PAGENO} for page numbering or {DATE j-m-Y} for current date.'),
+      '#description' => $this->t('Use {PAGENO} for page numbering or {DATE j-m-Y} for current date. See the full list <a href="@link" target="_blank">here</a>', [
+        '@link' => 'https://mpdf.github.io/what-else-can-i-do/replaceable-aliases.html',
+      ]),
       '#group' => 'tab',
     ];
     $form['tab_head']['pdf_header'] = [
@@ -252,7 +254,9 @@ class AdminSettingsForm extends ConfigFormBase {
     $form['tab_foot'] = [
       '#type' => 'details',
       '#title' => $this->t('Footer'),
-      '#description' => $this->t('use {PAGENO} for page numbering or {DATE j-m-Y} for current date.'),
+      '#description' => $this->t('Use {PAGENO} for page numbering or {DATE j-m-Y} for current date. See the full list <a href="@link" target="_blank">here</a>', [
+        '@link' => 'https://mpdf.github.io/what-else-can-i-do/replaceable-aliases.html',
+      ]),
       '#group' => 'tab',
     ];
     $form['tab_foot']['pdf_footer'] = [
