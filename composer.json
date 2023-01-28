@@ -13,6 +13,6 @@
     "license": "GPL-2.0-or-later",
     "minimum-stability": "dev",
     "require": {
-      "mpdf/mpdf": "^7.0.0"
+      "mpdf/mpdf": "^8.0.4"
     }
 }
