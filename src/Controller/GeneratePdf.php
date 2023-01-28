@@ -4,37 +4,49 @@ namespace Drupal\pdf_using_mpdf\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\node\NodeInterface;
 use Drupal\pdf_using_mpdf\Conversion\ConvertToPdf;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
+/**
+ * PDF generator.
+ */
 class GeneratePdf extends ControllerBase {
 
   /**
-   * @var EntityTypeManagerInterface
+   * Entity type manager service.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
   protected $entityTypeManager;
 
   /**
-   * @var ModuleHandlerInterface
+   * Module handler service.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
    */
   protected $moduleHandler;
 
   /**
-   * @var ConvertToPdf
+   * Convert to PDF service.
+   *
+   * @var \Drupal\pdf_using_mpdf\Conversion\ConvertToPdf
    */
   protected $convertToPdf;
 
   /**
-   * Inject ConvertToPdf service
+   * Inject ConvertToPdf service.
    *
    * GeneratePdf constructor.
-   * @param ConvertToPdf $convert
-   * @param EntityTypeManagerInterface $entityTypeManager
-   * @param ModuleHandlerInterface $moduleHandler
+   *
+   * @param \Drupal\pdf_using_mpdf\Conversion\ConvertToPdf $convert
+   *   Converter definition.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   EntityTypeManager definition.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
+   *   Module handler definition.
    */
   public function __construct(ConvertToPdf $convert, EntityTypeManagerInterface $entityTypeManager, ModuleHandlerInterface $moduleHandler) {
     $this->convertToPdf = $convert;
@@ -54,20 +66,23 @@ class GeneratePdf extends ControllerBase {
   }
 
   /**
-   * Generate a PDF for a given node
+   * Generate a PDF for a given node.
    *
-   * @param NodeInterface|null $node
-   * @return RedirectResponse
+   * @param \Drupal\node\NodeInterface|null $node
+   *   Processed node.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   Redirect response.
    */
   public function generate($node = NULL) {
-    // Use 'full' view mode, this can be altered via hooks, if needed
+    // Use 'full' view mode, this can be altered via hooks, if needed.
     $view = $this->entityTypeManager->getViewBuilder('node')->view($node);
     $renderedNode = render($view)->__toString();
 
-    // Let other modules alter HTML for PDF generation
+    // Let other modules alter HTML for PDF generation.
     $this->moduleHandler->alter('mpdf_html', $renderedNode, $node);
 
-    // Let other modules alter and overwrite mPDF settings
+    // Let other modules alter and overwrite mPDF settings.
     $settings = $this->convertToPdf->getConfig();
     $this->moduleHandler->alter('mpdf_settings', $settings, $node);
 

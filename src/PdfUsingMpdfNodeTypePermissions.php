@@ -8,7 +8,7 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Generate permissions dynamically for various content types
+ * Generate permissions dynamically for various content types.
  *
  * @package Drupal\pdf_using_mpdf
  */
@@ -17,34 +17,41 @@ class PdfUsingMpdfNodeTypePermissions implements ContainerInjectionInterface {
   use StringTranslationTrait;
 
   /**
-   * @var EntityTypeManagerInterface
+   * Entity type manager service.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
   protected $entityTypeManager;
 
   /**
-   * Constructor for GeneratePermissions class
+   * Constructor for GeneratePermissions class.
    *
-   * @param EntityTypeManagerInterface $entityTypeManager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   Entity type manager service definition.
    */
   public function __construct(EntityTypeManagerInterface $entityTypeManager) {
     $this->entityTypeManager = $entityTypeManager;
   }
 
+  /**
+   * Instantiates a new instance of the class.
+   */
   public static function create(ContainerInterface $container) {
     return new static($container->get('entity_type.manager'));
   }
 
   /**
-   * Return permissions
+   * Return permissions.
    *
    * @return array|array[]
+   *   Permissions array.
    */
   public function accessPermissions() {
     $types = $this->entityTypeManager
       ->getStorage('node_type')
       ->loadMultiple();
 
-    $types = array_map(function($type) {
+    $types = array_map(function ($type) {
       return [
         'id' => $type->id(),
         'label' => $type->label(),
@@ -55,12 +62,15 @@ class PdfUsingMpdfNodeTypePermissions implements ContainerInjectionInterface {
   }
 
   /**
-   * Create node type permissions
+   * Create node type permissions.
    *
    * @param array $types
+   *   Content types.
+   *
    * @return array[]
+   *   Type permissions array.
    */
-  public function createPerm($types) {
+  public function createPerm(array $types) {
     $permissions = [];
 
     foreach ($types as $type) {
@@ -73,7 +83,7 @@ class PdfUsingMpdfNodeTypePermissions implements ContainerInjectionInterface {
       $permissions += $perm;
     }
 
-//    echo '<pre>';print_r($permissions);die;
+    // Echo '<pre>';print_r($permissions);die;
     return $permissions;
   }
 

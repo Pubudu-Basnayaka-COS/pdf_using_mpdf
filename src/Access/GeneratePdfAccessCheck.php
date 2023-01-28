@@ -6,20 +6,24 @@ use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Routing\Access\AccessInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\node\Entity\Node;
-use Drupal\Core\Access\AccessResultAllowed;
-use Drupal\Core\Access\AccessResultForbidden;
 
 /**
- * Class GeneratePdfAccessCheck
+ * Access checks for the PDF generation..
+ *
  * @package Drupal\pdf_using_mpdf\Access
  */
 class GeneratePdfAccessCheck implements AccessInterface {
 
   /**
-   * @param AccountInterface $account
-   * @param Node|NULL $node
+   * Access check.
    *
-   * @return AccessResultAllowed|AccessResultForbidden
+   * @param \Drupal\Core\Session\AccountInterface $account
+   *   User account.
+   * @param \Drupal\node\Entity\Node|null $node
+   *   Processed node.
+   *
+   * @return \Drupal\Core\Access\AccessResultAllowed|\Drupal\Core\Access\AccessResultForbidden
+   *   Access check result.
    */
   public function access(AccountInterface $account, Node $node = NULL) {
     $permission = 'generate ' . $node->getType() . ' pdf';

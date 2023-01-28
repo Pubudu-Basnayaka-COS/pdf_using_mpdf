@@ -2,16 +2,15 @@
 
 namespace Drupal\Tests\pdf_using_mpdf\Functional;
 
-use Drupal\Core\Config\ConfigFactory;
-
 /**
- * Class PdfUsingMpdfConfigurationFormTest
+ * Functional configuration tests..
+ *
  * @package Drupal\Tests\pdf_using_mpdf\Functional
  */
 class PdfUsingMpdfConfigurationFormTest extends PdfUsingMpdfTestBase {
 
   /**
-   * Actual config
+   * Actual config.
    *
    * @var array
    */
@@ -40,33 +39,24 @@ class PdfUsingMpdfConfigurationFormTest extends PdfUsingMpdfTestBase {
       'pdf_watermark_text' => 'pdf-watermark-test-text',
       'pdf_header' => 'pdf-test-header',
       'pdf_footer' => 'pdf-test-footer',
-      'pdf_css_file' => '/path/to/css/file.css'
+      'pdf_css_file' => '/path/to/css/file.css',
     ],
   ];
 
   /**
-   * Drupal ConfigFactory
+   * Drupal ConfigFactory.
    *
-   * @var ConfigFactory
+   * @var \Drupal\Core\Config\ConfigFactory
    */
   protected $configFactory;
 
-  protected $active;
-
   /**
-   * setUp operations
-   */
-  protected function setUp() {
-    parent::setUp();
-  }
-
-  /**
-   * Tests if the configuration saved to Drupal is correct
+   * Tests if the configuration saved to Drupal is correct.
    */
   public function testConfiguration() {
     $this->drupalLogin($this->adminUser);
 
-    // Set Drupal config
+    // Set Drupal config.
     $active = $this->container->get('config.storage');
     $sync = $this->container->get('config.storage.sync');
     $this->copyConfig($active, $sync);
@@ -75,7 +65,7 @@ class PdfUsingMpdfConfigurationFormTest extends PdfUsingMpdfTestBase {
 
     $this->drupalGet('admin/config/user-interface/mpdf');
 
-    // Assert form values
+    // Assert form values.
     $this->assertEqual($this->getSession()->getPage()->findById('edit-pdf-filename')->getValue(), 'pdf-test-file');
     $this->assertEqual($this->getSession()->getPage()->findById('edit-pdf-save-option-1')->getValue(), '1');
     $this->assertEqual($this->getSession()->getPage()->findById('edit-pdf-set-author')->getValue(), 'pdf-test-author');

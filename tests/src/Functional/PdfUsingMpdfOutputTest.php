@@ -3,22 +3,16 @@
 namespace Drupal\Tests\pdf_using_mpdf\Functional;
 
 /**
- * Class PdfUsingMpdfOutputTest
+ * Functional tests class.
+ *
  * @package Drupal\Tests\pdf_using_mpdf\Functional
  */
 class PdfUsingMpdfOutputTest extends PdfUsingMpdfTestBase {
 
   /**
-   * setUp operations
-   */
-  protected function setUp() {
-    parent::setUp();
-  }
-
-  /**
-   * Tests if output is a PDF file
+   * Tests if output is a PDF file.
    *
-   * Only for the case when PDF is generated and displayed on the browser
+   * Only for the case when PDF is generated and displayed on the browser.
    */
   public function testOutput() {
     $this->drupalLogin($this->adminUser);

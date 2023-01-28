@@ -2,11 +2,11 @@
 
 namespace Drupal\Tests\pdf_using_mpdf\Functional;
 
-use Drupal\node\NodeTypeInterface;
 use Drupal\Tests\BrowserTestBase;
 
 /**
- * Class PdfUsingMpdfTestBase
+ * Base class for the functional tests.
+ *
  * @package Drupal\Tests\pdf_using_mpdf\Functional
  */
 class PdfUsingMpdfTestBase extends BrowserTestBase {
@@ -17,60 +17,60 @@ class PdfUsingMpdfTestBase extends BrowserTestBase {
   protected $defaultTheme = 'stark';
 
   /**
-   * Modules to enable
+   * Modules to enable.
    *
    * @var array
    */
   public static $modules = ['node', 'user', 'pdf_using_mpdf'];
 
   /**
-   * Administrator
+   * Administrator.
    *
    * @var \Drupal\user\UserInterface
    */
   protected $adminUser;
 
   /**
-   * Access user
+   * Access user.
    *
    * @var \Drupal\user\UserInterface
    */
   protected $accessUser;
 
   /**
-   * Node types
+   * Node types.
    *
-   * @var NodeTypeInterface[]
+   * @var \Drupal\node\NodeTypeInterface[]
    */
   protected $nodeTypes;
 
   /**
-   * Content types
+   * Content types.
    *
    * @var array
    */
   protected $types = [
     [
-      'id' =>  'type_a',
-      'label' => 'Type A'
+      'id' => 'type_a',
+      'label' => 'Type A',
     ],
     [
-      'id' =>  'type_b',
-      'label' => 'Type B'
+      'id' => 'type_b',
+      'label' => 'Type B',
     ],
     [
-      'id' =>  'type_c',
-      'label' => 'Type C'
+      'id' => 'type_c',
+      'label' => 'Type C',
     ],
   ];
 
   /**
-   * setUp operations
+   * SetUp operations.
    */
   protected function setUp() {
     parent::setUp();
 
-    // Create admin user
+    // Create admin user.
     $this->adminUser = $this->drupalCreateUser([
       'administer permissions',
       'access content',
@@ -78,10 +78,10 @@ class PdfUsingMpdfTestBase extends BrowserTestBase {
       'administer mpdf settings',
     ]);
 
-    // Authenticated user
+    // Authenticated user.
     $this->accessUser = $this->drupalCreateUser(['access content']);
 
-    // Create content types
+    // Create content types.
     foreach ($this->types as $type) {
       $this->drupalCreateContentType([
         'type' => $type['id'],
@@ -89,13 +89,12 @@ class PdfUsingMpdfTestBase extends BrowserTestBase {
       ]);
     }
 
-    // Get node types
+    // Get node types.
     $this->nodeTypes = $this->container
       ->get('entity_type.manager')
       ->getStorage('node_type')
       ->loadMultiple();
   }
-
 
   /**
    * {@inheritdoc}

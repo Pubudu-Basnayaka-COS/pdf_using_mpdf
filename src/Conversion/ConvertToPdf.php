@@ -2,69 +2,82 @@
 
 namespace Drupal\pdf_using_mpdf\Conversion;
 
+use Mpdf\Output\Destination;
+use Mpdf\HTMLParserMode;
 use Drupal\pdf_using_mpdf\ConvertToPdfInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Utility\Token;
 use Drupal\file\Entity\File;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
-use \Mpdf\Mpdf;
+use Mpdf\Mpdf;
 use Mpdf\MpdfException;
 
+/**
+ * HTML to PDF converter service.
+ */
 class ConvertToPdf implements ConvertToPdfInterface {
 
   /**
+   * Renderer service.
    *
-   * @var RendererInterface RendererInterface
+   * @var \Drupal\Core\Render\RendererInterface
    */
   protected $renderer;
 
   /**
    * The Mpdf object.
    *
-   * @var Mpdf $mpdf
+   * @var \Mpdf\Mpdf
    */
   protected $mpdf;
 
   /**
    * Token object.
    *
-   * @var Token $token
+   * @var \Drupal\Core\Utility\Token
    */
   protected $token;
 
   /**
-   * @var array $context
+   * Context data.
+   *
+   * @var array
    */
   protected $context;
 
   /**
    * Configuration object.
    *
-   * @var ConfigFactoryInterface $configFactory
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
    */
   protected $configFactory;
 
   /**
    * Logger object.
    *
-   * @var LoggerChannelFactoryInterface $logger
+   * @var \Drupal\Core\Logger\LoggerChannelFactoryInterface
    */
   protected $logger;
 
   /**
-   * pdf_using_mpdf settings.
+   * Pdf_using_mpdf settings.
    *
-   * @var array $settings
+   * @var array
    */
   protected $settings;
 
   /**
    * ConvertToPdf constructor.
-   * @param RendererInterface $renderer
-   * @param ConfigFactoryInterface $config_factory
-   * @param Token $token
-   * @param LoggerChannelFactoryInterface $logger
+   *
+   * @param \Drupal\Core\Render\RendererInterface $renderer
+   *   Renderer service definition.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   Config factory service definition.
+   * @param \Drupal\Core\Utility\Token $token
+   *   Token service definition.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger
+   *   Logger service definition.
    */
   public function __construct(RendererInterface $renderer, ConfigFactoryInterface $config_factory, Token $token, LoggerChannelFactoryInterface $logger) {
     $this->renderer = $renderer;
@@ -72,7 +85,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     $this->token = $token;
     $this->logger = $logger;
 
-    // Initialize with settings from db
+    // Initialize with settings from db.
     $this->settings = $this->getConfig();
   }
 
@@ -95,8 +108,10 @@ class ConvertToPdf implements ConvertToPdfInterface {
   }
 
   /**
-   * @param $html
-   *   contents of the template already with the node data.
+   * Generates PDF file from the HTML.
+   *
+   * @param string $html
+   *   Contents of the template already with the node data.
    */
   protected function generator($html) {
     $styles = $this->importStyles();
@@ -110,9 +125,9 @@ class ConvertToPdf implements ConvertToPdfInterface {
 
       // Apply custom cascading styles.
       if (!empty($styles)) {
-        $this->mpdf->WriteHTML($styles, \Mpdf\HTMLParserMode::HEADER_CSS);
+        $this->mpdf->WriteHTML($styles, HTMLParserMode::HEADER_CSS);
       }
-      $this->mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::HTML_BODY);
+      $this->mpdf->WriteHTML($html, HTMLParserMode::HTML_BODY);
 
       $this->output();
     }
@@ -125,9 +140,10 @@ class ConvertToPdf implements ConvertToPdfInterface {
   }
 
   /**
-   * Get configuration from database
+   * Get configuration from database.
    *
    * @return array
+   *   Stored configuration values.
    */
   public function getConfig() {
     return $this->configFactory
@@ -200,7 +216,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
     // Set Password.
     $password = $this->settings['pdf_password'];
     if (!empty($password)) {
-      $this->mpdf->SetProtection(array('print', 'copy'), $password, $password);
+      $this->mpdf->SetProtection(['print', 'copy'], $password, $password);
     }
   }
 
@@ -215,49 +231,52 @@ class ConvertToPdf implements ConvertToPdfInterface {
   }
 
   /**
-   * Output PDF file
+   * Output PDF file.
    */
   public function output() {
     $filename = $this->settings['pdf_filename'];
-    switch($this->settings['pdf_save_option']) {
+    switch ($this->settings['pdf_save_option']) {
       case 0:
-        // Web browser
+        // Web browser.
         try {
-          // Set (if not already) title to show on the browser as file name
+          // Set (if not already) title to show on the browser as file name.
           if (empty($this->settings['pdf_set_title'])) {
             $this->mpdf->SetTitle($filename . '.pdf');
           }
 
-          $this->mpdf->Output($filename, \Mpdf\Output\Destination::INLINE);
-        } catch (MpdfException $e) {
+          $this->mpdf->Output($filename, Destination::INLINE);
+        }
+        catch (MpdfException $e) {
           $message = 'Web browser: PDF file generation error. ' . $e->getMessage();
           $this->logger->get('pdf_using_mpdf')->critical($message);
         }
         break;
 
       case 1:
-        // Save Dialog box
+        // Save Dialog box.
         try {
-          $this->mpdf->Output($filename . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);
-        } catch (MpdfException $e) {
+          $this->mpdf->Output($filename . '.pdf', Destination::DOWNLOAD);
+        }
+        catch (MpdfException $e) {
           $message = 'Download: PDF file generation error. ' . $e->getMessage();
           $this->logger->get('pdf_using_mpdf')->critical($message);
         }
         break;
 
       case 2:
-        // Save to server
+        // Save to server.
         try {
           $scheme = \Drupal::config('system.file')->get('default_scheme');
           $folder = \Drupal::service('file_system')->realpath($scheme . "://");
           $path = $folder . '/pdf_using_mpdf/' . $filename . '.pdf';
 
-          $this->mpdf->Output($path, \Mpdf\Output\Destination::FILE);
+          $this->mpdf->Output($path, Destination::FILE);
           \Drupal::messenger()->addStatus(t('PDF file %filename saved to %path', [
             '%filename' => $filename . '.pdf',
             '%path' => $folder,
           ]));
-        } catch (MpdfException $e) {
+        }
+        catch (MpdfException $e) {
           $message = 'Save to server: PDF file generation error. ' . $e->getMessage();
           $this->logger->get('pdf_using_mpdf')->critical($message);
         }
@@ -269,6 +288,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
    * Configuration values to instantiate Mpdf constructor.
    *
    * @return array
+   *   Default configs array.
    */
   public function getDefaultConfig() {
     $orientation = $this->settings['orientation'] == 'L' ? '-L' : '';
@@ -294,6 +314,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
    * Check if the custom stylesheet exists.
    *
    * @return bool|string
+   *   Date read from the file.
    */
   protected function importStyles() {
     $file = '';
@@ -309,7 +330,7 @@ class ConvertToPdf implements ConvertToPdfInterface {
   }
 
   /**
-   * Replace all tokens
+   * Replace all tokens.
    */
   public function replaceAllSettingsTokens() {
     $settings = [];
